@@ -263,7 +263,7 @@ class BatteryReader(private val ctx: Context, private val prefs: Prefs) {
         val lines = Root.exec(
             "cd $BAT 2>/dev/null && for f in *; do [ -f \"\$f\" ] && [ -r \"\$f\" ] && " +
                 "echo \"\$f = \$(head -c 120 \"\$f\" 2>/dev/null | tr '\\n' ' ')\"; done"
-        ) ?: return "Root not available – cannot read $BAT"
+        ) ?: return noRootDump()
         val sb = StringBuilder(lines.joinToString("\n"))
         // every power supply's current / voltage / status, to find the right node on unusual phones
         Root.exec(
@@ -276,6 +276,30 @@ class BatteryReader(private val ctx: Context, private val prefs: Prefs) {
         )?.let { sb.append("\n\n--- 5 samples (current_now / current_avg) ---\n").append(it.joinToString("\n")) }
         val sm = try { read() } catch (_: Exception) { null }
         if (sm != null) sb.append("\n\n--- ChargeLog reads ---\n${"%.3f".format(sm.amp)} A · ${"%.2f".format(sm.volt)} V · ${"%.2f".format(sm.watt)} W · plugged=${sm.plugged} · unit setting=${prefs.currentUnit} · µA sources=$microAmps")
+        return sb.toString()
+    }
+
+    /** Without root: what Android reports, and whatever battery files this app may read directly. */
+    private fun noRootDump(): String {
+        val sb = StringBuilder("(no root)\n--- Android battery values ---\n")
+        for ((n, p) in listOf("CURRENT_NOW" to BatteryManager.BATTERY_PROPERTY_CURRENT_NOW, "CURRENT_AVERAGE" to BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE,
+                "CHARGE_COUNTER" to BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER, "CAPACITY" to BatteryManager.BATTERY_PROPERTY_CAPACITY)) {
+            sb.append("$n = ${try { bm.getIntProperty(p) } catch (_: Exception) { "?" }}\n")
+        }
+        val st = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        if (st != null) for (k in listOf("plugged", "status", "voltage", "temperature", "level", "max_charging_current", "max_charging_voltage", "android.os.extra.CYCLE_COUNT"))
+            sb.append("$k = ${st.extras?.get(k)}\n")
+        sb.append("\n--- battery files readable without root ---\n")
+        var any = false
+        for (f in listOf("current_now", "current_avg", "voltage_now", "status", "charge_type", "batt_current_ua_now")) {
+            val v = try { File("$BAT/$f").readText().trim() } catch (_: Exception) { null }
+            if (v != null) { sb.append("$f = $v\n"); any = true }
+        }
+        if (!any) sb.append("(none – blocked by Android)\n")
+        sb.append("\n--- 5 samples (Android CURRENT_NOW) ---\n")
+        repeat(5) { sb.append("${bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)}\n"); Thread.sleep(1000) }
+        val sm = try { read() } catch (_: Exception) { null }
+        if (sm != null) sb.append("\n--- ChargeLog reads ---\n${"%.3f".format(sm.amp)} A · ${"%.2f".format(sm.volt)} V · ${"%.2f".format(sm.watt)} W · plugged=${sm.plugged} · unit setting=${prefs.currentUnit} · µA sources=$microAmps")
         return sb.toString()
     }
 

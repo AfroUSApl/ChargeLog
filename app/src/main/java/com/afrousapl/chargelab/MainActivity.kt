@@ -121,7 +121,7 @@ class MainActivity : Activity() {
         val rootView = buildRoot()
         setContentView(rootView)
         AppTheme.setupWindow(this, rootView)
-        if (prefs.autoStart && !Monitor.running) MonitorService.start(this)
+        if (prefs.autoStart && !Monitor.running) MonitorService.start(this, "app opened")
         if (prefs.updateAvailCode.toLong() <= Updater.currentCode(this)) {
             prefs.updateAvailCode = 0; prefs.updateAvailName = ""
         }
@@ -443,7 +443,7 @@ class MainActivity : Activity() {
             background = roundBg(Pal.CHIP, 14f, null)
             setOnClickListener {
                 if (Monitor.running) MonitorService.stop(this@MainActivity, "Live tab Stop button")
-                else MonitorService.start(this@MainActivity)
+                else MonitorService.start(this@MainActivity, "Live tab Start button")
                 postDelayed({ updateLive() }, 400)
             }
         }
@@ -1186,7 +1186,7 @@ class MainActivity : Activity() {
         cardTitle(mon, "Monitoring")
         switchRow(mon, "Auto-start on plug-in", "Runs quietly in the background and starts a session when you plug in. Also starts after reboot.", prefs.autoStart) {
             prefs.autoStart = it
-            if (it && !Monitor.running) MonitorService.start(this)
+            if (it && !Monitor.running) MonitorService.start(this, "settings")
         }
         divider(mon)
         cycleRow(mon, "Refresh rate", "While charging", listOf(500, 1000, 2000, 5000), { prefs.intervalMs },
@@ -1626,7 +1626,8 @@ class MainActivity : Activity() {
             info.joinToString("\n") { "${it.first}: ${it.second}" } + "\n\n--- log ---\n" +
             AppLog.read().lines().takeLast(300).joinToString("\n") +
             "\n\n--- battery diagnostics ---\n" + rawDump
-        names.filter { it.length >= 3 }.sortedByDescending { it.length }.forEachIndexed { i, n -> body = body.replace(n, "device ${i + 1}") }
+        val keep = setOf(android.os.Build.MODEL, android.os.Build.DEVICE, android.os.Build.PRODUCT, android.os.Build.BRAND, android.os.Build.MANUFACTURER).map { it.lowercase() }
+        names.filter { it.length >= 3 && it.lowercase() !in keep }.sortedByDescending { it.length }.forEachIndexed { i, n -> body = body.replace(n, "device ${i + 1}") }
         return body.take(45_000)   // a Google Sheet cell holds up to 50 000 characters
     }
 
@@ -1814,7 +1815,7 @@ class MainActivity : Activity() {
     }
 
     private fun ensureOverlayPermission() {
-        if (!Monitor.running) MonitorService.start(this)
+        if (!Monitor.running) MonitorService.start(this, "settings")
         if (!Settings.canDrawOverlays(this) && Root.available == true) {
             Thread {
                 Root.exec("appops set $packageName SYSTEM_ALERT_WINDOW allow")
@@ -2052,7 +2053,7 @@ class MainActivity : Activity() {
             prefs.apOn = it
             if (it) {
                 requestAirPodsPermission()
-                if (!Monitor.running) MonitorService.start(this)
+                if (!Monitor.running) MonitorService.start(this, "settings")
             }
             updateLive()
         }
@@ -2256,7 +2257,7 @@ class MainActivity : Activity() {
         switchRow(show, "Time to full", "While charging", prefs.sbTime) { prefs.sbTime = it; sbChanged() }
         switchRow(show, "Headphones", "Set up in Settings → Headphones", prefs.apOn && prefs.apStatusBar) {
             prefs.apStatusBar = it
-            if (it && !prefs.apOn) { prefs.apOn = true; requestAirPodsPermission(); if (!Monitor.running) MonitorService.start(this) }
+            if (it && !prefs.apOn) { prefs.apOn = true; requestAirPodsPermission(); if (!Monitor.running) MonitorService.start(this, "settings") }
             sbChanged()
         }
         cols.add(show)

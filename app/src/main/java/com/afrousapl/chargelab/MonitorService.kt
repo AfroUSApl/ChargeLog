@@ -30,10 +30,12 @@ class MonitorService : Service() {
         private const val CH_ALERT = "alerts"
         private const val ID_FG = 1
 
-        fun start(ctx: Context) {
+        fun start(ctx: Context, from: String = "app") {
             try {
-                ctx.startForegroundService(Intent(ctx, MonitorService::class.java))
-            } catch (_: Exception) {
+                ctx.startForegroundService(Intent(ctx, MonitorService::class.java).putExtra("from", from))
+            } catch (e: Exception) {
+                AppLog.init(ctx)
+                AppLog.e("Service", "Android refused to start the monitor (from $from)", e)
             }
         }
 
@@ -192,6 +194,7 @@ class MonitorService : Service() {
         val fresh = firstCommand
         firstCommand = false
         if (intent == null) AppLog.i("Service", "restarted by Android")
+        else if (fresh && intent.action != ACTION_STOP) AppLog.i("Service", "started from ${intent.getStringExtra("from") ?: "unknown"}")
         if (intent?.action == ACTION_STOP) {
             val from = intent.getStringExtra("from") ?: "app"
             // A Stop that arrives when the monitor wasn't even running (it had been killed) comes from a
@@ -561,7 +564,7 @@ class MonitorService : Service() {
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        if (Prefs(context).autoStart) MonitorService.start(context)
+        if (Prefs(context).autoStart) MonitorService.start(context, "boot / app update")
         if (intent?.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             // the new version announces itself; tapping opens "What's new"
             val nm = context.getSystemService(NotificationManager::class.java)

@@ -1,3 +1,8 @@
+## 3.9.6 (code 58)
+- 📮 Anonymous reports keep the phone's model name (it was replaced when the phone's name equals its model)
+- Reports and "Show raw sysfs" now include battery diagnostics on phones without root too (Android's values, readable battery files, live samples)
+- Logs say what started the monitor (app opened, Live tab, tile, boot / update), to explain unexpected starts and stops
+
 ## 3.9.5 (code 57)
 - 📮 Settings → System → Logs → "Send anonymous report": sends the latest log and battery diagnostics to the developer in one tap – no account needed; Bluetooth device names and the phone's name are removed first
 
