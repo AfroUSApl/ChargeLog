@@ -1,3 +1,6 @@
+## 3.9.5 (code 57)
+- 📮 Settings → System → Logs → "Send anonymous report": sends the latest log and battery diagnostics to the developer in one tap – no account needed; Bluetooth device names and the phone's name are removed first
+
 ## 3.9.4 (code 56)
 - Fixed: Galaxy S5 (and similar older Samsung kernels) showed 0.00 W – its "batt_current_ua_now" holds milliamps, not microamps; when it matches current_now, current_now is used instead
 

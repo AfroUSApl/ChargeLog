@@ -1506,6 +1506,8 @@ class MainActivity : Activity() {
         }
         lg.addView(button("View logs", filled = true) { showLogs() }, lp().apply { topMargin = dp(6) })
         lg.addView(button("Share logs") { shareLogs() }, lp().apply { topMargin = dp(8) })
+        lg.addView(button("Send anonymous report") { confirmReport() }, lp().apply { topMargin = dp(8) })
+        lg.addView(text("Sends the log and battery diagnostics to the developer. Bluetooth device names and your phone's name are removed. Nothing is sent unless you tap Send.", 12f, Pal.DIM), lp().apply { topMargin = dp(6) })
         lg.addView(button("Clear logs") {
             AppLog.clear(); AppLog.i("App", "log cleared"); toast("Logs cleared")
         }, lp().apply { topMargin = dp(8) })
@@ -1605,6 +1607,55 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("Close", null)
             .show()
+    }
+
+    // ---- anonymous report: posted into the developer's Google Form (write-only, no account needed) ----
+    private val reportUrl = "https://docs.google.com/forms/d/e/1FAIpQLSfqzmJHTIYeGV7sqeWqtr2ay630e-j_ALnFrYLDyXSKgvWRew/formResponse"
+    private val reportField = "entry.1443410561"
+
+    /** Log + diagnostics with names removed: Bluetooth devices become "device 1, 2…", the phone's own name is left out. */
+    private fun anonymousReport(rawDump: String): String {
+        val names = LinkedHashSet<String>()
+        try { names.addAll(Headsets.connectedNames) } catch (_: Exception) {}
+        try {
+            getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter?.bondedDevices?.forEach { d -> d.name?.let { names.add(it) } }
+        } catch (_: Exception) {}
+        try { Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)?.let { names.add(it) } } catch (_: Exception) {}
+        val info = deviceInfo().filter { it.first != "Device" }
+        var body = "ChargeLog ${appVersion()} · report ${prefs.reportId}\n" +
+            info.joinToString("\n") { "${it.first}: ${it.second}" } + "\n\n--- log ---\n" +
+            AppLog.read().lines().takeLast(300).joinToString("\n") +
+            "\n\n--- battery diagnostics ---\n" + rawDump
+        names.filter { it.length >= 3 }.sortedByDescending { it.length }.forEachIndexed { i, n -> body = body.replace(n, "device ${i + 1}") }
+        return body.take(45_000)   // a Google Sheet cell holds up to 50 000 characters
+    }
+
+    private fun confirmReport() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Send anonymous report?")
+            .setMessage("Sends the latest log lines and battery diagnostics (phone model, Android version, battery readings) to the ChargeLog developer.\n\nBluetooth device names and your phone's name are replaced. No account, email or location is sent.")
+            .setPositiveButton("Send") { _, _ -> sendReport() }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun sendReport() {
+        toast("Preparing report…")
+        Thread {
+            val dump = try { reader.rawDump() } catch (e: Exception) { "diagnostics failed: ${e.message}" }
+            val text = anonymousReport(dump)
+            val ok = try {
+                val c = java.net.URL(reportUrl).openConnection() as java.net.HttpURLConnection
+                c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 15_000; c.readTimeout = 20_000
+                c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=utf-8")
+                c.outputStream.use { it.write("$reportField=${java.net.URLEncoder.encode(text, "UTF-8")}".toByteArray()) }
+                val code = c.responseCode
+                c.disconnect()
+                code in 200..399
+            } catch (e: Exception) { AppLog.w("Report", "send failed: ${e.message}"); false }
+            AppLog.i("Report", if (ok) "anonymous report sent (${text.length / 1024} KB)" else "anonymous report not sent")
+            runOnUiThread { toast(if (ok) "Report sent – thank you!" else "Couldn't send – check the internet connection") }
+        }.start()
     }
 
     private fun shareLogs() {
