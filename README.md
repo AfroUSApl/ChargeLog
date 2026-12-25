@@ -39,7 +39,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 | | |
 |---|---|
-| **Version** | 3.9.3 |
+| **Version** | 3.9.4 |
 | **Package** | `com.afrousapl.chargelab` |
 | **Size** | ~2.2 MB |
 | **Made for** | Galaxy Note 20 Ultra – SM-N9860 (One UI 5.1, rooted) · Galaxy Tab A9 – SM-X110 (One UI 8 / Android 16, no root) |
@@ -49,7 +49,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 ---
 
-## 🆕 Latest version: 3.9.3
+## 🆕 Latest version: 3.9.4
 - **🪵 Logs** (Settings → System): share a diagnostic log when reporting a problem.
 - **👆 Swipe gestures:** swipe between tabs, swipe right (or use Back) to leave a settings page. Back closes the app only from the Live tab.
 - **New name: ChargeLog** (formerly ChargeLab; briefly ChargeScope in 3.8). Same app, same settings and history – it updates over the old version as usual.

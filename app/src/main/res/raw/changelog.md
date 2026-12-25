@@ -1,3 +1,6 @@
+## 3.9.4 (code 56)
+- Fixed: Galaxy S5 (and similar older Samsung kernels) showed 0.00 W – its "batt_current_ua_now" holds milliamps, not microamps; when it matches current_now, current_now is used instead
+
 ## 3.9.3 (code 55)
 - 🔋 Galaxy S5 and similar kernels: current reported without a minus sign is now given the right direction from the charging state (e.g. "Not charging" on a weak USB port shows as drain, not charging)
 - Android's own current value gets its own mA/µA detection, so it can't confuse the kernel's value

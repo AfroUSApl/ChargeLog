@@ -122,8 +122,13 @@ class BatteryReader(private val ctx: Context, private val prefs: Prefs) {
         val volt = num("voltage_now")?.let { if (it > 100000) it / 1e6 else if (it > 100) it / 1000.0 else it }
             ?: if (stVolt > 0) stVolt else Double.NaN
 
-        var amp = num("batt_current_ua_now")?.let { it / 1e6 }
-            ?: num("current_now")?.let { toAmp(it) }
+        // batt_current_ua_now is µA on newer Samsungs, but the Galaxy S5 fills it with the same mA number as
+        // current_now – when the two are equal, current_now (with its unit detection) is used instead.
+        val uaNow = num("batt_current_ua_now")
+        val cNow = num("current_now")
+        val uaIsMa = uaNow != null && cNow != null && Math.abs(uaNow) >= 1 && Math.abs(uaNow - cNow) <= Math.abs(cNow) * 0.1 + 1
+        var amp = (if (uaIsMa) null else uaNow?.let { it / 1e6 })
+            ?: cNow?.let { toAmp(it) }
             ?: run {
                 // Android's own value: its unit can differ from the kernel file's, so it's detected on its own
                 val raw = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
