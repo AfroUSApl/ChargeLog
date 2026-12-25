@@ -250,7 +250,19 @@ class BatteryReader(private val ctx: Context, private val prefs: Prefs) {
             "cd $BAT 2>/dev/null && for f in *; do [ -f \"\$f\" ] && [ -r \"\$f\" ] && " +
                 "echo \"\$f = \$(head -c 120 \"\$f\" 2>/dev/null | tr '\\n' ' ')\"; done"
         ) ?: return "Root not available – cannot read $BAT"
-        return lines.joinToString("\n")
+        val sb = StringBuilder(lines.joinToString("\n"))
+        // every power supply's current / voltage / status, to find the right node on unusual phones
+        Root.exec(
+            "for d in /sys/class/power_supply/*; do for f in type online status current_now current_avg current_max " +
+                "input_current_now voltage_now; do [ -r \"\$d/\$f\" ] && echo \"\$d/\$f = \$(cat \"\$d/\$f\" 2>/dev/null)\"; done; done"
+        )?.let { sb.append("\n\n--- all power supplies ---\n").append(it.joinToString("\n")) }
+        // five quick samples one second apart: shows which nodes really move
+        Root.exec(
+            "for i in 1 2 3 4 5; do echo \"now=\$(cat $BAT/current_now 2>/dev/null) avg=\$(cat $BAT/current_avg 2>/dev/null)\"; sleep 1; done"
+        )?.let { sb.append("\n\n--- 5 samples (current_now / current_avg) ---\n").append(it.joinToString("\n")) }
+        val sm = try { read() } catch (_: Exception) { null }
+        if (sm != null) sb.append("\n\n--- ChargeLog reads ---\n${"%.3f".format(sm.amp)} A · ${"%.2f".format(sm.volt)} V · ${"%.2f".format(sm.watt)} W · plugged=${sm.plugged} · unit setting=${prefs.currentUnit} · µA sources=$microAmps")
+        return sb.toString()
     }
 
     companion object {

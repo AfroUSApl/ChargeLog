@@ -1,3 +1,6 @@
+## 3.9.2 (code 54)
+- 🔍 Health → Diagnostics → Show raw sysfs now also lists every power supply's current and voltage, five live samples and what ChargeLog reads – to fix current readings on unusual phones
+
 ## 3.9.1 (code 53)
 - Fixed: on phones that report one current in mA and another in µA (Galaxy S5), charging showed ~0.01 W after 3.9 – the unit is now detected for each source separately
 
