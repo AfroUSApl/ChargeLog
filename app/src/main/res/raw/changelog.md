@@ -1,3 +1,6 @@
+## 3.8.6 (code 48)
+- 🔋 Battery design capacity is now known on more phones: Galaxy S5 added, and any other phone falls back to the capacity its own system reports (works on LineageOS too) – better health and time estimates
+
 ## 3.8.5 (code 47)
 - 🔋 AirPods scanning stays Apple-only and batched all the time – the old "unfiltered" fallback (which listened to every Bluetooth device nearby) is gone, saving battery
 - If a Bluetooth scan fails, it waits a minute before trying again instead of retrying every few seconds

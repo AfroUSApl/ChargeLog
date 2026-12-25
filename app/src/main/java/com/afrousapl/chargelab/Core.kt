@@ -615,8 +615,22 @@ fun modelDesignMah(): Int {
         m.startsWith("SM-X210") || m.startsWith("SM-X215") || m.startsWith("SM-X216") -> 7040 // Tab A9+
         m.startsWith("SM-N986") || m.startsWith("SM-N985") -> 4500 // Note 20 Ultra
         m.startsWith("SM-N981") || m.startsWith("SM-N980") -> 4300 // Note 20
-        else -> 0
+        m.startsWith("SM-G900") -> 2800 // Galaxy S5
+        else -> systemDesignMah
     }
+}
+
+/** Design capacity the phone's own power profile reports (also works on LineageOS); 0 if unknown. */
+@Volatile var systemDesignMah = 0
+
+fun readSystemDesignMah(ctx: android.content.Context) {
+    if (systemDesignMah > 0) return
+    systemDesignMah = try {
+        AapClient.exempt()   // PowerProfile is a hidden Android class
+        val c = Class.forName("com.android.internal.os.PowerProfile")
+        val pp = c.getConstructor(android.content.Context::class.java).newInstance(ctx.applicationContext)
+        (c.getMethod("getBatteryCapacity").invoke(pp) as Double).toInt().takeIf { it in 500..30_000 } ?: 0
+    } catch (_: Throwable) { 0 }
 }
 
 val IS_TABLET_MODEL: Boolean

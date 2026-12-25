@@ -29,6 +29,7 @@ object AppLog {
             }
         }
         enabled = Prefs(ctx).logOn
+        readSystemDesignMah(ctx)
     }
 
     private fun file() = dir?.let { File(it, "chargelog.log") }
