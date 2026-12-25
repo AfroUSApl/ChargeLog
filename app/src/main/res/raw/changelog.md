@@ -1,3 +1,7 @@
+## 3.8.7 (code 49)
+- 💾 The charge in progress is saved every minute – an app update or restart no longer loses it: within 10 minutes it simply continues, otherwise it's filed in History
+- 🚗 Car kits (car audio / hands-free) are no longer treated as headphones
+
 ## 3.8.6 (code 48)
 - 🔋 Battery design capacity is now known on more phones: Galaxy S5 added, and any other phone falls back to the capacity its own system reports (works on LineageOS too) – better health and time estimates
 

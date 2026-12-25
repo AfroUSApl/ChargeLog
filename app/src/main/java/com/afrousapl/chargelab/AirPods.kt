@@ -394,6 +394,14 @@ object Headsets {
         } catch (_: SecurityException) {
         } catch (_: Exception) {
         }
+        // car kits (car audio / hands-free) aren't headphones
+        found.values.removeAll { d ->
+            try {
+                val c = d.bluetoothClass?.deviceClass
+                c == android.bluetooth.BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO ||
+                    c == android.bluetooth.BluetoothClass.Device.AUDIO_VIDEO_HANDSFREE
+            } catch (_: Exception) { false }
+        }
         connectedNames = found.values.mapNotNull { d -> try { d.name } catch (_: SecurityException) { null } }
         connectedDevices = found.values.toList()
         val list = found.values.mapNotNull { d ->

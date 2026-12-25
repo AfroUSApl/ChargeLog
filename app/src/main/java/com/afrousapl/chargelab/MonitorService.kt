@@ -165,6 +165,7 @@ class MonitorService : Service() {
         }
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(powerReceiver, f, Context.RECEIVER_NOT_EXPORTED)
         else registerReceiver(powerReceiver, f)
+        restoreOngoing()
         val t = HandlerThread("ChargeLogSampler")
         t.start()
         thread = t
@@ -243,6 +244,7 @@ class MonitorService : Service() {
                 Drain.clearSaved(this)
             }
             ses.add(s)
+            if (s.t - lastOngoingSave >= 60_000) { lastOngoingSave = s.t; saveOngoing(ses) }
             checkAlerts(s, ses)
             checkSlower(s, ses)
         } else if (Monitor.session != null) {
@@ -289,9 +291,42 @@ class MonitorService : Service() {
         Updater.backgroundCheck(this, prefs)
     }
 
+    private var lastOngoingSave = 0L
+    private fun ongoingFile() = java.io.File(filesDir, "ongoing.json")
+
+    /** The charge in progress is saved every minute, so an app update or restart doesn't lose it. */
+    private fun saveOngoing(ses: Session) {
+        val json = try { ses.toJson().toString() } catch (_: Exception) { return }
+        bg?.post { try { ongoingFile().writeText(json) } catch (_: Exception) {} }
+    }
+
+    /** After a restart: continue a charge that was interrupted a few minutes ago, or file it in History. */
+    private fun restoreOngoing() {
+        val f = ongoingFile()
+        if (!f.exists() || Monitor.session != null) return
+        try {
+            val ses = Session.fromJson(org.json.JSONObject(f.readText()))
+            val age = System.currentTimeMillis() - ses.end
+            if (age in 0..10 * 60_000L) {
+                ses.fullAlerted = ses.endPct >= 100
+                ses.targetAlerted = ses.endPct >= prefs.targetPct
+                Monitor.session = ses
+                AppLog.i("Session", "continued after restart · ${ses.startPct}% → ${ses.endPct}% · ${fmtDur(ses.durationMs)} so far")
+            } else {
+                if (ses.durationMs >= 60_000 && ses.pts.size >= 5) History.save(this, ses)
+                AppLog.i("Session", "saved after restart · ${ses.startPct}% → ${ses.endPct}% · ${fmtDur(ses.durationMs)}")
+                f.delete()
+            }
+        } catch (e: Exception) {
+            AppLog.e("Session", "couldn't restore the interrupted charge", e)
+            f.delete()
+        }
+    }
+
     private fun finishSession() {
         val ses = Monitor.session ?: return
         Monitor.session = null
+        try { ongoingFile().delete() } catch (_: Exception) {}
         AppLog.i("Session", "ended · ${ses.startPct}% → ${Monitor.last?.pct ?: -1}% · ${fmtDur(ses.durationMs)} · ${ses.pts.size} points")
         if (ses.durationMs >= 60_000 && ses.pts.size >= 5) {
             History.save(this, ses)
