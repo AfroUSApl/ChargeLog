@@ -1,3 +1,6 @@
+## 3.8.8 (code 50)
+- 🪵 Logs explain why monitoring stopped: which button (notification, Live tab, quick tile), restarts by Android, and when Android killed the app – plus whether ChargeLog's battery use is "Unrestricted"
+
 ## 3.8.7 (code 49)
 - 💾 The charge in progress is saved every minute – an app update or restart no longer loses it: within 10 minutes it simply continues, otherwise it's filed in History
 - 🚗 Car kits (car audio / hands-free) are no longer treated as headphones

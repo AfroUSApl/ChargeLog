@@ -442,7 +442,7 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(5), dp(12), dp(5))
             background = roundBg(Pal.CHIP, 14f, null)
             setOnClickListener {
-                if (Monitor.running) MonitorService.stop(this@MainActivity)
+                if (Monitor.running) MonitorService.stop(this@MainActivity, "Live tab Stop button")
                 else MonitorService.start(this@MainActivity)
                 postDelayed({ updateLive() }, 400)
             }

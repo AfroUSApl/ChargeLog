@@ -303,6 +303,10 @@ class Prefs(ctx: Context) {
         get() = i("sbIcoStyle", 1)
         set(v) = setI("sbIcoStyle", v)
     // ---- home-screen widget look ----
+    /** last "still running" time of the monitor; 0 = it stopped normally */
+    var heartbeat: Long
+        get() = sp.getLong("heartbeat", 0L)
+        set(v) { sp.edit().putLong("heartbeat", v).apply() }
     /** keep the diagnostic log (Settings → System → Logs) */
     var logOn: Boolean
         get() = b("logOn", true)

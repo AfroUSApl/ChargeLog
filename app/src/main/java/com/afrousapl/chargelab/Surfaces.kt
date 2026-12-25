@@ -689,7 +689,7 @@ class ChargeTile : TileService() {
 
     override fun onClick() {
         super.onClick()
-        if (Monitor.running) MonitorService.stop(this) else MonitorService.start(this)
+        if (Monitor.running) MonitorService.stop(this, "Quick Settings tile") else MonitorService.start(this)
         qsTile?.let {
             it.state = if (Monitor.running) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
             it.updateTile()

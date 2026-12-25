@@ -37,9 +37,9 @@ class MonitorService : Service() {
             }
         }
 
-        fun stop(ctx: Context) {
+        fun stop(ctx: Context, from: String = "app") {
             try {
-                ctx.startService(Intent(ctx, MonitorService::class.java).setAction(ACTION_STOP))
+                ctx.startService(Intent(ctx, MonitorService::class.java).setAction(ACTION_STOP).putExtra("from", from))
             } catch (_: Exception) {
             }
         }
@@ -143,7 +143,12 @@ class MonitorService : Service() {
         createChannels()
         pm = getSystemService(PowerManager::class.java)
         AppLog.init(this)
-        AppLog.i("Service", "start · ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE} · v${Updater.currentName(this)}")
+        val unrestricted = try { getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName) } catch (_: Exception) { false }
+        AppLog.i("Service", "start · ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE} · v${Updater.currentName(this)} · battery: ${if (unrestricted) "unrestricted" else "optimised (Android may stop the app)"}")
+        // did the previous run end without saying goodbye? (killed by Android, or the app was updated)
+        val hb = prefs.heartbeat
+        if (hb > 0) AppLog.w("Service", "previous run ended unexpectedly – last sign of life ${java.text.SimpleDateFormat("dd MMM HH:mm", java.util.Locale.UK).format(java.util.Date(hb))} (killed by Android, or an app update)")
+        prefs.heartbeat = System.currentTimeMillis()
         overlay = Overlay(this, prefs)
         statusText = StatusText(this, prefs)
         airpods = AirPodsScanner(this)
@@ -179,7 +184,9 @@ class MonitorService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent == null) AppLog.i("Service", "restarted by Android")
         if (intent?.action == ACTION_STOP) {
+            AppLog.i("Service", "stop requested from ${intent.getStringExtra("from") ?: "app"}")
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
@@ -189,6 +196,7 @@ class MonitorService : Service() {
 
     override fun onDestroy() {
         AppLog.i("Service", "stop")
+        prefs.heartbeat = 0L
         try {
             unregisterReceiver(powerReceiver)
         } catch (_: Exception) {
@@ -380,6 +388,7 @@ class MonitorService : Service() {
 
     /** Hourly jobs: weekly report on Sunday evening. */
     private fun hourly(now: Long) {
+        if (now - prefs.heartbeat > 5 * 60_000L) prefs.heartbeat = now   // "still alive" mark, for the log after a kill
         if (now - lastHourly < 3_600_000L) return
         lastHourly = now
         val c = java.util.Calendar.getInstance()
@@ -443,7 +452,7 @@ class MonitorService : Service() {
 
     private fun stopAction(): Notification.Action {
         val pi = PendingIntent.getService(
-            this, 1, Intent(this, MonitorService::class.java).setAction(ACTION_STOP),
+            this, 1, Intent(this, MonitorService::class.java).setAction(ACTION_STOP).putExtra("from", "notification Stop button"),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         return Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_bolt), "Stop", pi).build()
