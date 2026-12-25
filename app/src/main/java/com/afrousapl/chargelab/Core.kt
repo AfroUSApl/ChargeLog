@@ -303,6 +303,10 @@ class Prefs(ctx: Context) {
         get() = i("sbIcoStyle", 1)
         set(v) = setI("sbIcoStyle", v)
     // ---- home-screen widget look ----
+    /** keep the diagnostic log (Settings → System → Logs) */
+    var logOn: Boolean
+        get() = b("logOn", true)
+        set(v) = setB("logOn", v)
     /** swipe left / right between the bottom tabs */
     var swipeTabs: Boolean
         get() = b("swipeTabs", true)

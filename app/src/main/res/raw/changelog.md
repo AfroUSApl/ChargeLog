@@ -1,3 +1,8 @@
+## 3.8.3 (code 45)
+- Fixed: the notification could freeze on the last charging reading after unplugging, when "Waiting for charger" notifications were hidden
+- 🪵 New: Settings → System → Logs – view, copy or share a diagnostic log for bug reports (plug / unplug, notifications, headphones, errors and crashes)
+- A failing widget or tile update can no longer stop the notification from updating
+
 ## 3.8.2 (code 44)
 - 👆 Swipe left / right to change tab; swipe right on a settings page to go back (Settings → Appearance to turn off)
 - Back gesture now steps back inside the app – settings page → Settings → Live – and only closes it from the Live tab

@@ -108,6 +108,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        AppLog.init(this)
         reader = BatteryReader(this, prefs)
         AppTheme.apply(this, prefs)
 
@@ -1483,6 +1484,19 @@ class MainActivity : Activity() {
         }, lp().apply { topMargin = dp(8) })
         cols.add(sys)
 
+        val lg = card()
+        cardTitle(lg, "Logs", "for bug reports")
+        switchRow(lg, "Keep a diagnostic log", "Records what the app does (plug / unplug, notifications, errors). Stays on this phone until you share it.", prefs.logOn) {
+            prefs.logOn = it; AppLog.enabled = it
+            if (it) AppLog.i("App", "log switched on")
+        }
+        lg.addView(button("View logs", filled = true) { showLogs() }, lp().apply { topMargin = dp(6) })
+        lg.addView(button("Share logs") { shareLogs() }, lp().apply { topMargin = dp(8) })
+        lg.addView(button("Clear logs") {
+            AppLog.clear(); AppLog.i("App", "log cleared"); toast("Logs cleared")
+        }, lp().apply { topMargin = dp(8) })
+        cols.add(lg)
+
         fun group(title: String, vararg rows: Triple<String, String, () -> Unit>) {
             val g = card()
             cardTitle(g, title)
@@ -1522,7 +1536,7 @@ class MainActivity : Activity() {
         group("App",
             sec("💾  Backup & data", "Backup, restore, reset drain stats", data),
             sec("⬆  App updates", "Installed ${Updater.currentName(this)}", up),
-            sec("⚙  System", "Background running, notification settings", sys))
+            sec("⚙  System", "Background running, notification settings, logs", sys, lg))
 
         // ---- this device ----
         val dv = card()
@@ -1546,6 +1560,47 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }, lp().apply { topMargin = dp(10) })
         return col
+    }
+
+    /** Log text with a header describing the phone, ready to paste into a bug report. */
+    private fun logReport(maxChars: Int): String {
+        val head = "ChargeLog ${appVersion()} log\n" + deviceInfo().joinToString("\n") { "${it.first}: ${it.second}" } + "\n\n"
+        val body = AppLog.read()
+        return head + (if (body.length > maxChars) "…\n" + body.takeLast(maxChars) else body.ifEmpty { "(log is empty)" })
+    }
+
+    private fun showLogs() {
+        AppLog.i("App", "logs viewed")
+        val tv = TextView(this).apply {
+            text = logReport(60_000)
+            textSize = 10.5f
+            typeface = android.graphics.Typeface.MONOSPACE
+            setTextIsSelectable(true)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+        }
+        val sv = ScrollView(this).apply { addView(tv) }
+        sv.post { sv.fullScroll(View.FOCUS_DOWN) }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Logs · ${AppLog.size() / 1024} KB")
+            .setView(sv)
+            .setPositiveButton("Share") { _, _ -> shareLogs() }
+            .setNeutralButton("Copy") { _, _ ->
+                getSystemService(android.content.ClipboardManager::class.java)
+                    ?.setPrimaryClip(android.content.ClipData.newPlainText("ChargeLog log", logReport(200_000)))
+                toast("Logs copied")
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+
+    private fun shareLogs() {
+        try {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, "ChargeLog ${appVersion()} log")
+                putExtra(Intent.EXTRA_TEXT, logReport(200_000))
+            }, "Share logs"))
+        } catch (e: Exception) { toast("Couldn't share: ${e.message}") }
     }
 
     private fun sysProp(key: String): String = try {

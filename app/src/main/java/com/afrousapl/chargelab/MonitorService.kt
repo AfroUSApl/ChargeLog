@@ -64,11 +64,14 @@ class MonitorService : Service() {
             val s = try {
                 reader.read()
             } catch (e: Exception) {
+                AppLog.change("Reader", "readerr", "reading failed: ${e.javaClass.simpleName}: ${e.message}")
                 null
             }
             if (s != null) {
-                try { ChargeControl.evaluate(this@MonitorService, s, prefs) } catch (_: Exception) {}
-                main.post { handle(s) }
+                try { ChargeControl.evaluate(this@MonitorService, s, prefs) } catch (e: Exception) { AppLog.e("Control", "evaluate failed", e) }
+                main.post {
+                    try { handle(s) } catch (e: Exception) { AppLog.e("Service", "update failed", e) }
+                }
             }
             val delay = if (s != null && s.plugged > 0) prefs.intervalMs.toLong() else 10_000L
             bg?.postDelayed(this, delay)
@@ -116,6 +119,7 @@ class MonitorService : Service() {
     private val powerReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context?, i: Intent?) {
             val now = System.currentTimeMillis()
+            AppLog.i("Power", if (i?.action == Intent.ACTION_POWER_CONNECTED) "plugged in" else "unplugged")
             if (i?.action == Intent.ACTION_POWER_DISCONNECTED) lastDisconnect = now
             if (i?.action == Intent.ACTION_POWER_CONNECTED && now - lastDisconnect < 15_000) {
                 quickReconnects.add(now)
@@ -138,6 +142,8 @@ class MonitorService : Service() {
         nm = getSystemService(NotificationManager::class.java)
         createChannels()
         pm = getSystemService(PowerManager::class.java)
+        AppLog.init(this)
+        AppLog.i("Service", "start · ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE} · v${Updater.currentName(this)}")
         overlay = Overlay(this, prefs)
         statusText = StatusText(this, prefs)
         airpods = AirPodsScanner(this)
@@ -181,6 +187,7 @@ class MonitorService : Service() {
     }
 
     override fun onDestroy() {
+        AppLog.i("Service", "stop")
         try {
             unregisterReceiver(powerReceiver)
         } catch (_: Exception) {
@@ -259,17 +266,19 @@ class MonitorService : Service() {
         AirPods.updateAllowed(prefs.apModel, Headsets.connectedNames)
         AapClient.update(prefs.apOn && prefs.apDirect, Headsets.appleDevice())
         Monitor.airpodsState = airpods?.state ?: ""
+        if (prefs.apOn) AppLog.change("Headphones", "hp", "AirPods ${AirPods.short(true)} · scan: ${Monitor.airpodsState} · connected: ${Headsets.connectedNames.joinToString().ifEmpty { "none" }}")
         checkAirPods()
         overlay?.update(s, Monitor.smoothW)
         statusText?.update(s, Monitor.smoothW)
-        ChargeWidget.push(this, s, Monitor.smoothW, s.plugged != lastPlugged)
-        ChargeTile.request(this, s.plugged != lastPlugged)
+        try { ChargeWidget.push(this, s, Monitor.smoothW, s.plugged != lastPlugged) } catch (e: Exception) { AppLog.e("Widget", "update failed", e) }
+        try { ChargeTile.request(this, s.plugged != lastPlugged) } catch (e: Exception) { AppLog.e("Tile", "update failed", e) }
 
         val now = System.currentTimeMillis()
         if (now - lastNotify >= 2000 || s.plugged != lastPlugged) {
             lastNotify = now
+            val switched = s.plugged != lastPlugged
             lastPlugged = s.plugged
-            nm.notify(ID_FG, if (s.plugged > 0) buildLive(s) else buildIdle(s))
+            postMain(s, switched)
         }
         Monitor.changed()
         Updater.backgroundCheck(this, prefs)
@@ -278,6 +287,7 @@ class MonitorService : Service() {
     private fun finishSession() {
         val ses = Monitor.session ?: return
         Monitor.session = null
+        AppLog.i("Session", "ended · ${ses.startPct}% → ${Monitor.last?.pct ?: -1}% · ${fmtDur(ses.durationMs)} · ${ses.pts.size} points")
         if (ses.durationMs >= 60_000 && ses.pts.size >= 5) {
             History.save(this, ses)
             learnFromHistory()
@@ -399,6 +409,33 @@ class MonitorService : Service() {
         return Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_bolt), "Stop", pi).build()
     }
 
+    private fun channelBlocked(id: String): Boolean = try {
+        !nm.areNotificationsEnabled() || (nm.getNotificationChannel(id)?.importance == NotificationManager.IMPORTANCE_NONE)
+    } catch (_: Exception) { false }
+
+    /**
+     * Updates the ongoing notification. It changes channel when the charger is (un)plugged
+     * ("Live charging" ↔ "Waiting for charger"). If the new channel is switched off, Android ignores
+     * the update and the old notification stays frozen – so then the old one is removed by restarting
+     * the foreground notification instead.
+     */
+    private fun postMain(s: Sample, switched: Boolean) {
+        val live = s.plugged > 0
+        val ch = if (live) CH_LIVE else CH_IDLE
+        val n = if (live) buildLive(s) else buildIdle(s)
+        if (switched) AppLog.i("Notify", "charger ${if (live) "connected" else "disconnected"} → channel '$ch'" + if (channelBlocked(ch)) " (switched off by user)" else "")
+        try {
+            if (switched && channelBlocked(ch)) {
+                @Suppress("DEPRECATION") stopForeground(true)
+                if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(ID_FG, n, 0x40000000) else startForeground(ID_FG, n)
+                AppLog.i("Notify", "old notification removed, foreground restarted")
+            } else nm.notify(ID_FG, n)
+        } catch (e: Exception) {
+            AppLog.e("Notify", "could not update the notification", e)
+            try { nm.notify(ID_FG, n) } catch (_: Exception) {}
+        }
+    }
+
     private fun buildLive(s: Sample): Notification {
         val ses = Monitor.session
         val w = if (Monitor.smoothW.isNaN()) s.watt else Monitor.smoothW
@@ -441,6 +478,7 @@ class MonitorService : Service() {
     }
 
     private fun alert(id: Int, title: String, text: String) {
+        AppLog.i("Alert", "$title – $text")
         val n = Notification.Builder(this, CH_ALERT)
             .setSmallIcon(R.drawable.ic_bolt)
             .setContentTitle(title)
