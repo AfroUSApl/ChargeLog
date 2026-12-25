@@ -1,3 +1,7 @@
+## 3.9.3 (code 55)
+- 🔋 Galaxy S5 and similar kernels: current reported without a minus sign is now given the right direction from the charging state (e.g. "Not charging" on a weak USB port shows as drain, not charging)
+- Android's own current value gets its own mA/µA detection, so it can't confuse the kernel's value
+
 ## 3.9.2 (code 54)
 - 🔍 Health → Diagnostics → Show raw sysfs now also lists every power supply's current and voltage, five live samples and what ChargeLog reads – to fix current readings on unusual phones
 

@@ -23,6 +23,8 @@ class BatteryReader(private val ctx: Context, private val prefs: Prefs) {
 
     /** Some older kernels (e.g. Galaxy S5) report 0 mA on battery in current_now; the real value is in another node. */
     @Volatile private var altPath: String? = null
+    /** true once the current has ever been negative (the kernel reports a direction) */
+    private var sawNegative = false
     private var zeroCount = 0
     private var lastAltSearch = 0L
 
@@ -123,9 +125,16 @@ class BatteryReader(private val ctx: Context, private val prefs: Prefs) {
         var amp = num("batt_current_ua_now")?.let { it / 1e6 }
             ?: num("current_now")?.let { toAmp(it) }
             ?: run {
+                // Android's own value: its unit can differ from the kernel file's, so it's detected on its own
                 val raw = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
-                if (raw == Int.MIN_VALUE || raw == Int.MAX_VALUE) Double.NaN else toAmp(raw.toDouble())
+                if (raw == Int.MIN_VALUE || raw == Int.MAX_VALUE) Double.NaN else toAmp(raw.toDouble(), "android")
             }
+        // Some kernels (Galaxy S5) give the size of the current but never a minus sign: then the direction
+        // comes from the charging state.
+        if (!amp.isNaN()) {
+            if (amp < -0.001) sawNegative = true
+            if (!sawNegative && !prefs.invertCurrent && amp > 0.001 && !charging) amp = -amp
+        }
         // current_now stuck at 0 while on battery: use another source (found once, then read every time)
         if (plugged == 0 && (amp.isNaN() || Math.abs(amp) < 0.001)) {
             val alt = num("alt_current")?.let { toAmp(it, "alt") }?.takeIf { Math.abs(it) >= 0.001 }
