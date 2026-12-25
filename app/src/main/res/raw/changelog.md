@@ -1,3 +1,6 @@
+## 3.8.4 (code 46)
+- 🔔 Notifications: the two "Hide" buttons are now on/off switches that show whether 'Waiting for charger' and 'Live charging' are shown (they open Android's setting, which only you can change)
+
 ## 3.8.3 (code 45)
 - Fixed: the notification could freeze on the last charging reading after unplugging, when "Waiting for charger" notifications were hidden
 - 🪵 New: Settings → System → Logs – view, copy or share a diagnostic log for bug reports (plug / unplug, notifications, headphones, errors and crashes)

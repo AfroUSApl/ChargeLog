@@ -156,6 +156,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         Monitor.addListener(listener)
+        refreshChannelSwitches()
         applyScreenOn()
         // headphones were turned on in an older version → ask for anything still missing
         if (prefs.apOn && !askedApPerm && ((prefs.apApple && !AirPods.hasPermission(this)) || !Headsets.hasPermission(this))) {
@@ -1454,8 +1455,21 @@ class MainActivity : Activity() {
                 startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
             }
         }
-        nt.addView(button("Hide 'Waiting for charger'") { channel("idle") }, lp().apply { topMargin = dp(10) })
-        nt.addView(button("Hide 'Live charging'") { channel("live") }, lp().apply { topMargin = dp(8) })
+        // Android lets only the user switch a notification category off, so each switch shows the real state
+        // and opens that category's Android page; coming back updates the switch.
+        chanSwitches.clear()
+        for ((id, title, sub) in listOf(
+            Triple("idle", "'Waiting for charger' notification", "Shown while on battery"),
+            Triple("live", "'Live charging' notification", "Watts, % and time to full while charging"),
+        )) {
+            lateinit var sw: Switch
+            sw = switchRow(nt, title, "$sub · opens Android's setting", channelOn(id)) { want ->
+                if (chanSync) return@switchRow
+                if (want != channelOn(id)) channel(id)
+                chanSync = true; sw.isChecked = channelOn(id); chanSync = false
+            }
+            chanSwitches[id] = sw
+        }
         divider(nt)
         nt.addView(text(
             "'ChargeLog is displaying over other apps' comes from Android itself (shown for any app with an overlay or status bar text). " +
@@ -1601,6 +1615,21 @@ class MainActivity : Activity() {
                 putExtra(Intent.EXTRA_TEXT, logReport(200_000))
             }, "Share logs"))
         } catch (e: Exception) { toast("Couldn't share: ${e.message}") }
+    }
+
+    private val chanSwitches = HashMap<String, Switch>()
+    private var chanSync = false
+
+    private fun channelOn(id: String): Boolean = try {
+        val nm = getSystemService(android.app.NotificationManager::class.java)
+        nm.areNotificationsEnabled() && (nm.getNotificationChannel(id)?.importance ?: 1) != android.app.NotificationManager.IMPORTANCE_NONE
+    } catch (_: Exception) { true }
+
+    /** after returning from Android's notification settings */
+    private fun refreshChannelSwitches() {
+        chanSync = true
+        for ((id, sw) in chanSwitches) sw.isChecked = channelOn(id)
+        chanSync = false
     }
 
     private fun sysProp(key: String): String = try {
