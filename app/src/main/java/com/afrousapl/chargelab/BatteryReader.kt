@@ -128,11 +128,11 @@ class BatteryReader(private val ctx: Context, private val prefs: Prefs) {
             }
         // current_now stuck at 0 while on battery: use another source (found once, then read every time)
         if (plugged == 0 && (amp.isNaN() || Math.abs(amp) < 0.001)) {
-            val alt = num("alt_current")?.let { toAmp(it) }?.takeIf { Math.abs(it) >= 0.001 }
-                ?: num("current_avg")?.let { toAmp(it) }?.takeIf { Math.abs(it) >= 0.001 }
+            val alt = num("alt_current")?.let { toAmp(it, "alt") }?.takeIf { Math.abs(it) >= 0.001 }
+                ?: num("current_avg")?.let { toAmp(it, "current_avg") }?.takeIf { Math.abs(it) >= 0.001 }
                 ?: run {
                     val raw = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE)
-                    if (raw == Int.MIN_VALUE || raw == Int.MAX_VALUE || raw == 0) null else toAmp(raw.toDouble())
+                    if (raw == Int.MIN_VALUE || raw == Int.MAX_VALUE || raw == 0) null else toAmp(raw.toDouble(), "average")
                 }
             if (alt != null) amp = if (alt > 0) -alt else alt   // on battery the current flows out
             else if (root && altPath == null && ++zeroCount >= 3 && now - lastAltSearch > 10 * 60_000L) {
@@ -171,16 +171,21 @@ class BatteryReader(private val ctx: Context, private val prefs: Prefs) {
      * Samsung phones report current in mA, many tablets/kernels in µA. Auto mode switches to µA
      * for good once it sees a value no phone could draw in mA (> 10 000 mA).
      */
-    private var microAmps = false
+    /** µA detection is kept per source: one kernel can report current_now in mA and current_avg in µA (Galaxy S5). */
+    private val microAmps = HashSet<String>()
 
-    private fun toAmp(raw: Double): Double = when (prefs.currentUnit) {
-        1 -> raw / 1000.0
-        2 -> raw / 1e6
-        else -> {
-            if (Math.abs(raw) > 10000) microAmps = true
-            if (microAmps) raw / 1e6 else raw / 1000.0
+    private fun toAmp(raw: Double, src: String = "main"): Double {
+        val forced = if (src == "main") prefs.currentUnit else 0
+        return when (forced) {
+            1 -> raw / 1000.0
+            2 -> raw / 1e6
+            else -> {
+                if (Math.abs(raw) > 10000 && microAmps.add(src)) AppLog.i("Reader", "current from '$src' is in µA")
+                if (src in microAmps) raw / 1e6 else raw / 1000.0
+            }
         }
     }
+
 
     private fun readCpuNoRoot(): Double = try {
         val v = File("/sys/class/thermal/thermal_zone0/temp").readText().trim().toDouble()

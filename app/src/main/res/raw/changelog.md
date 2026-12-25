@@ -1,3 +1,6 @@
+## 3.9.1 (code 53)
+- Fixed: on phones that report one current in mA and another in µA (Galaxy S5), charging showed ~0.01 W after 3.9 – the unit is now detected for each source separately
+
 ## 3.9 (code 52)
 - 🔋 Older phones that report 0 mA while on battery (e.g. Galaxy S5): ChargeLog now finds the real discharge current in another battery node (or the average current) – discharge watts, drain stats and time left work again
 - The log says which current source was picked
