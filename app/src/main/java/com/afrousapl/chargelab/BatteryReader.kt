@@ -18,14 +18,34 @@ class BatteryReader(private val ctx: Context, private val prefs: Prefs) {
     private val keys = listOf(
         "capacity", "voltage_now", "current_now", "batt_current_ua_now", "temp", "batt_temp",
         "chg_temp", "usb_temp", "wpc_temp", "status", "charge_type", "direct_charging_iin",
-        "direct_charging_step", "time_to_full_now", "hv_charger_status"
+        "direct_charging_step", "time_to_full_now", "hv_charger_status", "current_avg"
     )
+
+    /** Some older kernels (e.g. Galaxy S5) report 0 mA on battery in current_now; the real value is in another node. */
+    @Volatile private var altPath: String? = null
+    private var zeroCount = 0
+    private var lastAltSearch = 0L
+
+    private fun findAltCurrent(): String? {
+        val lines = Root.exec(
+            "for f in /sys/class/power_supply/*/current_now /sys/class/power_supply/*/current_avg; do echo \"\$f=\$(cat \$f 2>/dev/null)\"; done"
+        ) ?: return null
+        val pick = lines.mapNotNull { l ->
+            val i = l.indexOf('='); if (i <= 0) return@mapNotNull null
+            val path = l.substring(0, i); val v = l.substring(i + 1).trim().toDoubleOrNull() ?: return@mapNotNull null
+            if (path == "$BAT/current_now" || Math.abs(v) < 1) null else path to v
+        }.sortedBy { if (it.first.startsWith("$BAT/")) 0 else 1 }   // prefer the battery's own current_avg
+        val p = pick.firstOrNull()?.first
+        AppLog.i("Reader", if (p != null) "current_now reads 0 on battery – using $p instead" else "current_now reads 0 on battery and no other current source was found (${lines.size} nodes checked)")
+        return p
+    }
 
     private fun liveCmd(zones: List<String>): String {
         val sb = StringBuilder()
         sb.append("cd $BAT 2>/dev/null; for f in ").append(keys.joinToString(" "))
             .append("; do echo \"\$f=\$(cat \$f 2>/dev/null)\"; done")
         for (z in zones) sb.append("; echo \"tz=\$(cat ").append(z).append("/temp 2>/dev/null)\"")
+        altPath?.let { sb.append("; echo \"alt_current=\$(cat ").append(it).append(" 2>/dev/null)\"") }
         return sb.toString()
     }
 
@@ -106,6 +126,20 @@ class BatteryReader(private val ctx: Context, private val prefs: Prefs) {
                 val raw = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
                 if (raw == Int.MIN_VALUE || raw == Int.MAX_VALUE) Double.NaN else toAmp(raw.toDouble())
             }
+        // current_now stuck at 0 while on battery: use another source (found once, then read every time)
+        if (plugged == 0 && (amp.isNaN() || Math.abs(amp) < 0.001)) {
+            val alt = num("alt_current")?.let { toAmp(it) }?.takeIf { Math.abs(it) >= 0.001 }
+                ?: num("current_avg")?.let { toAmp(it) }?.takeIf { Math.abs(it) >= 0.001 }
+                ?: run {
+                    val raw = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE)
+                    if (raw == Int.MIN_VALUE || raw == Int.MAX_VALUE || raw == 0) null else toAmp(raw.toDouble())
+                }
+            if (alt != null) amp = if (alt > 0) -alt else alt   // on battery the current flows out
+            else if (root && altPath == null && ++zeroCount >= 3 && now - lastAltSearch > 10 * 60_000L) {
+                lastAltSearch = now
+                altPath = findAltCurrent()
+            }
+        } else if (plugged == 0) zeroCount = 0
         if (prefs.invertCurrent && !amp.isNaN()) amp = -amp
 
         val watt = if (volt.isNaN() || amp.isNaN()) Double.NaN else volt * amp

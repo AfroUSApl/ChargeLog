@@ -1,3 +1,7 @@
+## 3.9 (code 52)
+- 🔋 Older phones that report 0 mA while on battery (e.g. Galaxy S5): ChargeLog now finds the real discharge current in another battery node (or the average current) – discharge watts, drain stats and time left work again
+- The log says which current source was picked
+
 ## 3.8.9 (code 51)
 - 🛡 If Android had already closed ChargeLog, a leftover "Stop" from the old notification (or a watch) no longer switches monitoring off for hours – it keeps monitoring
 - Logs record when Android refuses to keep ChargeLog running in the background
