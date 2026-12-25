@@ -1,3 +1,7 @@
+## 3.8.9 (code 51)
+- 🛡 If Android had already closed ChargeLog, a leftover "Stop" from the old notification (or a watch) no longer switches monitoring off for hours – it keeps monitoring
+- Logs record when Android refuses to keep ChargeLog running in the background
+
 ## 3.8.8 (code 50)
 - 🪵 Logs explain why monitoring stopped: which button (notification, Live tab, quick tile), restarts by Android, and when Android killed the app – plus whether ChargeLog's battery use is "Unrestricted"
 

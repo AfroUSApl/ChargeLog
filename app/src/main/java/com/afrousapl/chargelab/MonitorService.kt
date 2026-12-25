@@ -161,9 +161,14 @@ class MonitorService : Service() {
             }
         }
         // 0x40000000 = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE (Android 14+)
-        if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(ID_FG, buildIdle(null), 0x40000000)
-        else startForeground(ID_FG, buildIdle(null))
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(ID_FG, buildIdle(null), 0x40000000)
+            else startForeground(ID_FG, buildIdle(null))
+        } catch (e: Exception) {
+            AppLog.e("Service", "Android refused to run in the foreground", e)
+        }
         Monitor.running = true
+        firstCommand = true
         val f = IntentFilter().apply {
             addAction(Intent.ACTION_POWER_CONNECTED)
             addAction(Intent.ACTION_POWER_DISCONNECTED)
@@ -184,9 +189,18 @@ class MonitorService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val fresh = firstCommand
+        firstCommand = false
         if (intent == null) AppLog.i("Service", "restarted by Android")
         if (intent?.action == ACTION_STOP) {
-            AppLog.i("Service", "stop requested from ${intent.getStringExtra("from") ?: "app"}")
+            val from = intent.getStringExtra("from") ?: "app"
+            // A Stop that arrives when the monitor wasn't even running (it had been killed) comes from a
+            // leftover notification button or a watch – stopping now would leave it off for hours, so ignore it.
+            if (fresh && from == "notification Stop button") {
+                AppLog.w("Service", "ignored a Stop from an old notification (the monitor had been killed) – still monitoring")
+                return START_STICKY
+            }
+            AppLog.i("Service", "stop requested from $from")
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
@@ -300,6 +314,8 @@ class MonitorService : Service() {
     }
 
     private var lastOngoingSave = 0L
+    /** true until the first command after onCreate (tells a stale Stop from a real one) */
+    private var firstCommand = false
     private fun ongoingFile() = java.io.File(filesDir, "ongoing.json")
 
     /** The charge in progress is saved every minute, so an app update or restart doesn't lose it. */
