@@ -193,7 +193,7 @@ object AirPods {
 class AirPodsScanner(private val ctx: Context) {
     private var scanning = false
     private var startedAt = 0L
-    private var filtered = true
+    private var failedAt = 0L
     @Volatile var state = "Off"
 
     companion object {
@@ -224,7 +224,9 @@ class AirPodsScanner(private val ctx: Context) {
 
         override fun onScanFailed(errorCode: Int) {
             scanning = false
-            state = "Scan failed (error $errorCode)"
+            failedAt = System.currentTimeMillis()
+            state = "Scan failed (error $errorCode) – retrying in a minute"
+            AppLog.w("Headphones", "Bluetooth scan failed, error $errorCode")
         }
     }
 
@@ -232,12 +234,8 @@ class AirPodsScanner(private val ctx: Context) {
     fun update(want: Boolean) {
         val now = System.currentTimeMillis()
         if (want && scanning && now - startedAt > 20 * 60_000L) stop()
-        // some phones' Bluetooth chips drop manufacturer-data filters: if nothing arrives for
-        // 90 s, scan without a filter (Apple data is then picked out in software)
-        if (want && scanning && filtered && seen == 0 && now - startedAt > 90_000L) {
-            stop(); filtered = false
-        }
-        if (want && !scanning) start() else if (!want && scanning) stop()
+        // after a failed scan, wait a minute before trying again
+        if (want && !scanning && now - failedAt > 60_000L) start() else if (!want && scanning) stop()
         if (!want) state = "Off"
     }
 
@@ -247,12 +245,11 @@ class AirPodsScanner(private val ctx: Context) {
             val adapter = ctx.getSystemService(BluetoothManager::class.java)?.adapter
             if (adapter == null || !adapter.isEnabled) { state = "Bluetooth is off"; return }
             val scanner = adapter.bluetoothLeScanner ?: run { state = "Bluetooth LE not available"; return }
-            if (filtered) {
-                scanner.startScan(listOf(appleFilter()), batchSettings(), cb)
-            } else scanner.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_BALANCED).build(), cb)
+            // Apple-only, batched: the Bluetooth chip does the filtering, so it costs very little battery
+            scanner.startScan(listOf(appleFilter()), batchSettings(), cb)
             scanning = true
             startedAt = System.currentTimeMillis()
-            state = if (filtered) "Listening ✓" else "Listening ✓ (unfiltered)"
+            state = "Listening ✓"
         } catch (e: SecurityException) {
             state = "Needs 'Nearby devices' permission"
         } catch (e: Exception) {

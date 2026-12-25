@@ -234,6 +234,7 @@ object Updater {
         Thread {
             try {
                 val info = fetch(url)
+                AppLog.i("Update", "checked: latest ${info.name} (code ${info.code}), installed code ${currentCode(ctx)}")
                 if (info.code <= currentCode(ctx)) {
                     status = "Up to date"
                     prefs.updateAvailCode = 0; prefs.updateAvailName = ""
@@ -262,6 +263,7 @@ object Updater {
             } catch (e: Exception) {
                 downloadPct = -1
                 status = "Last check failed: ${e.message}"
+                AppLog.w("Update", "check failed: ${e.message}")
             }
         }.start()
     }

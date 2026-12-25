@@ -1724,7 +1724,8 @@ class MainActivity : Activity() {
         }
         val ago = (System.currentTimeMillis() - AirPods.lastSeen) / 1000
         apTitle?.text = "🎧 " + AirPods.model.uppercase()
-        apSub?.text = (if (ago < 15 || (AirPods.source == "direct" && AirPods.fresh)) "live" else if (ago < 120) "${ago}s ago" else "${ago / 60} min ago") +
+        apSub?.text = (if (ago < 15 || (AirPods.source == "direct" && AirPods.fresh)) "live" else if (ago < 120) "${ago}s ago" else if (ago < 2 * 3600) "${ago / 60} min ago"
+            else if (ago < 48 * 3600) "${ago / 3600} h ago" else "${ago / 86400} days ago") +
             (if (AirPods.source == "direct") " · direct" else "")
         v(apL, AirPods.left, AirPods.chargingL)
         v(apR, AirPods.right, AirPods.chargingR)

@@ -1,3 +1,9 @@
+## 3.8.5 (code 47)
+- 🔋 AirPods scanning stays Apple-only and batched all the time – the old "unfiltered" fallback (which listened to every Bluetooth device nearby) is gone, saving battery
+- If a Bluetooth scan fails, it waits a minute before trying again instead of retrying every few seconds
+- Old headphone readings show "5 h ago" / "2 days ago" instead of thousands of minutes
+- Logs: clearer lines (first reading, which notification is shown or hidden, AirPods levels) and update checks are recorded
+
 ## 3.8.4 (code 46)
 - 🔔 Notifications: the two "Hide" buttons are now on/off switches that show whether 'Waiting for charger' and 'Live charging' are shown (they open Android's setting, which only you can change)
 

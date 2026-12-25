@@ -266,7 +266,11 @@ class MonitorService : Service() {
         AirPods.updateAllowed(prefs.apModel, Headsets.connectedNames)
         AapClient.update(prefs.apOn && prefs.apDirect, Headsets.appleDevice())
         Monitor.airpodsState = airpods?.state ?: ""
-        if (prefs.apOn) AppLog.change("Headphones", "hp", "AirPods ${AirPods.short(true)} · scan: ${Monitor.airpodsState} · connected: ${Headsets.connectedNames.joinToString().ifEmpty { "none" }}")
+        if (prefs.apOn) {
+            val lvl = if (AirPods.lastSeen > 0) "L ${AirPods.left} · R ${AirPods.right} · case ${AirPods.case}" else "no reading yet"
+            val scan = if (prefs.apApple) Monitor.airpodsState else "off"
+            AppLog.change("Headphones", "hp", "AirPods: $lvl · scan: $scan · connected: ${Headsets.connectedNames.joinToString().ifEmpty { "none" }}")
+        }
         checkAirPods()
         overlay?.update(s, Monitor.smoothW)
         statusText?.update(s, Monitor.smoothW)
@@ -277,8 +281,9 @@ class MonitorService : Service() {
         if (now - lastNotify >= 2000 || s.plugged != lastPlugged) {
             lastNotify = now
             val switched = s.plugged != lastPlugged
+            val first = lastPlugged == -1
             lastPlugged = s.plugged
-            postMain(s, switched)
+            postMain(s, switched, first)
         }
         Monitor.changed()
         Updater.backgroundCheck(this, prefs)
@@ -419,16 +424,19 @@ class MonitorService : Service() {
      * the update and the old notification stays frozen – so then the old one is removed by restarting
      * the foreground notification instead.
      */
-    private fun postMain(s: Sample, switched: Boolean) {
+    private fun postMain(s: Sample, switched: Boolean, first: Boolean = false) {
         val live = s.plugged > 0
         val ch = if (live) CH_LIVE else CH_IDLE
         val n = if (live) buildLive(s) else buildIdle(s)
-        if (switched) AppLog.i("Notify", "charger ${if (live) "connected" else "disconnected"} → channel '$ch'" + if (channelBlocked(ch)) " (switched off by user)" else "")
+        if (switched) {
+            val what = if (first) "first reading: ${if (live) "charging" else "on battery"}" else "charger ${if (live) "connected" else "disconnected"}"
+            AppLog.i("Notify", "$what → '${if (live) "Live charging" else "Waiting for charger"}' notification" + if (channelBlocked(ch)) " (switched off in Android – notification hidden)" else "")
+        }
         try {
             if (switched && channelBlocked(ch)) {
                 @Suppress("DEPRECATION") stopForeground(true)
                 if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(ID_FG, n, 0x40000000) else startForeground(ID_FG, n)
-                AppLog.i("Notify", "old notification removed, foreground restarted")
+                if (!first) AppLog.i("Notify", "previous notification cleared")
             } else nm.notify(ID_FG, n)
         } catch (e: Exception) {
             AppLog.e("Notify", "could not update the notification", e)
