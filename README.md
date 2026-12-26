@@ -50,7 +50,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 ---
 
 ## 🆕 Latest version: 3.9.7
-- **📊 Optional usage stats** (asked once): app version, Android version and phone model, sent once after installing and after each update – nothing else.
+- **📊 Optional usage stats** (asked once, off unless you tap Yes): app version, Android version and phone model, sent once after installing and after each update – nothing else. See [Privacy](#-privacy).
 - **📮 Anonymous reports:** found a problem? Settings → System → Logs → Send anonymous report.
 - **🪵 Logs** (Settings → System): share a diagnostic log when reporting a problem.
 - **👆 Swipe gestures:** swipe between tabs, swipe right (or use Back) to leave a settings page. Back closes the app only from the Live tab.
@@ -235,7 +235,23 @@ The toolchain is AGP 8.10.1, Kotlin 2.1.20 and Gradle 8.11.1, with compileSdk 36
 
 ## 🐞 Reporting a problem
 
-Open an **Issue**. Include your phone model, firmware, a screenshot, and the output of **Health → Show raw sysfs → Copy**.
+The easiest way: **Settings → System → Logs → Send anonymous report**. It sends the latest log lines and battery diagnostics straight to the developer – no account needed, and Bluetooth device names and your phone's name are removed first.
+
+You can also open an **Issue** with your phone model, a screenshot and the output of **Health → Diagnostics → Show raw sysfs → Copy** (or **Logs → Share logs**).
+
+---
+
+## 🔒 Privacy
+
+ChargeLog has no ads, no accounts and no tracking. Only these ever leave your phone:
+
+| What | When | What's sent |
+|---|---|---|
+| **Update check** | Automatically, to GitHub | A download of the small `update.json` file – nothing about you |
+| **📊 Usage stats** | **Only if you tap "Yes, count me"** – asked once, after the first "What's new" | App version, Android version and phone model, once after installing and once after each update – nothing else |
+| **📮 Anonymous report** | Only when you tap **Send anonymous report** | Latest log lines and battery diagnostics, with Bluetooth device names and your phone's name removed |
+
+The usage-stats question reads: *"Help count ChargeLog users? Sends app version, Android version and phone model once after installing and once after each update – nothing else."* Change your answer any time in **Settings → System → Logs → Count me in usage stats**. The diagnostic log itself stays on your phone unless you share or send it.
 
 ---
 
