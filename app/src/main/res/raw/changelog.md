@@ -1,3 +1,6 @@
+## 3.9.7 (code 59)
+- 📊 Optional usage stats: after "What's new" you're asked once – "Help count ChargeLog users?". With Yes, the app version, Android version and phone model are sent once after installing and once after each update – nothing else. Change it any time in Settings → System → Logs
+
 ## 3.9.6 (code 58)
 - 📮 Anonymous reports keep the phone's model name (it was replaced when the phone's name equals its model)
 - Reports and "Show raw sysfs" now include battery diagnostics on phones without root too (Android's values, readable battery files, live samples)

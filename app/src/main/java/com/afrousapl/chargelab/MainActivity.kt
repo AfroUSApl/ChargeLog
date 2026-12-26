@@ -128,7 +128,13 @@ class MainActivity : Activity() {
         loadHealth()
         selectTab(0)
         handleIntent(intent)
-        if (intent?.action != Updater.ACTION_WHATS_NEW) window.decorView.post { maybeShowWhatsNew() }
+        if (intent?.action != Updater.ACTION_WHATS_NEW) window.decorView.post {
+            val cur = Updater.currentCode(this).toInt()
+            val alreadySeen = prefs.lastSeenCode >= cur
+            maybeShowWhatsNew()
+            // a ping that failed earlier (no internet) is retried quietly; a new version sends after "What's new"
+            if (alreadySeen && prefs.statsChoice == 1 && prefs.statsSentCode < cur) sendStats("update")
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -1511,6 +1517,10 @@ class MainActivity : Activity() {
         lg.addView(button("Clear logs") {
             AppLog.clear(); AppLog.i("App", "log cleared"); toast("Logs cleared")
         }, lp().apply { topMargin = dp(8) })
+        switchRow(lg, "Count me in usage stats", "Sends app version, Android version and phone model once after installing and once after each update – nothing else.", prefs.statsChoice == 1) {
+            prefs.statsChoice = if (it) 1 else 2
+            if (it) sendStats("update")
+        }
         cols.add(lg)
 
         fun group(title: String, vararg rows: Triple<String, String, () -> Unit>) {
@@ -2740,8 +2750,8 @@ class MainActivity : Activity() {
         return out
     }
 
-    private fun showReleases(title: String, list: List<Release>) {
-        if (list.isEmpty()) return
+    private fun showReleases(title: String, list: List<Release>, onDone: (() -> Unit)? = null) {
+        if (list.isEmpty()) { onDone?.invoke(); return }
         val sb = android.text.SpannableStringBuilder()
         for ((i, r) in list.withIndex()) {
             if (i > 0) sb.append("\n")
@@ -2755,6 +2765,7 @@ class MainActivity : Activity() {
             .setTitle(title)
             .setMessage(sb)
             .setPositiveButton("OK", null)
+            .setOnDismissListener { onDone?.invoke() }
             .show()
     }
 
@@ -2768,7 +2779,44 @@ class MainActivity : Activity() {
         val all = changelog()
         val newer = all.filter { it.code > seen && it.code <= cur }.take(6)
         val list = if (newer.isEmpty() || seen == 0) all.take(1) else newer
-        showReleases(if (list.size > 1) "🎉 What's new since your last version" else "🎉 What's new in ${Updater.currentName(this)}", list)
+        val event = if (seen == 0) "install" else "update"
+        showReleases(if (list.size > 1) "🎉 What's new since your last version" else "🎉 What's new in ${Updater.currentName(this)}", list) {
+            if (!force) afterWhatsNew(event)
+        }
+    }
+
+    // ---- usage stats: asked once; with "yes", one ping after installing and after each update ----
+    private val statsUrl = "https://docs.google.com/forms/d/e/1FAIpQLSfb6GXKfasd5PC-xPT-I9x055Bb0hps-vZhh-h8PqzXDqKTJg/formResponse"
+    private val statsField = "entry.1464911027"
+
+    private fun afterWhatsNew(event: String) {
+        when (prefs.statsChoice) {
+            1 -> sendStats(event)
+            0 -> AlertDialog.Builder(this)
+                .setTitle("📊 Usage stats")
+                .setMessage("Help count ChargeLog users? Sends app version, Android version and phone model once after installing and once after each update – nothing else.")
+                .setPositiveButton("Yes, count me") { _, _ -> prefs.statsChoice = 1; sendStats(event) }
+                .setNegativeButton("No thanks") { _, _ -> prefs.statsChoice = 2; AppLog.i("Stats", "user said no") }
+                .setCancelable(false)
+                .show()
+        }
+    }
+
+    private fun sendStats(event: String) {
+        val code = Updater.currentCode(this).toInt()
+        if (prefs.statsSentCode >= code) return
+        val payload = "event=$event; version=${Updater.currentName(this)}; android=${android.os.Build.VERSION.RELEASE}; model=${android.os.Build.MODEL}"
+        Thread {
+            val ok = try {
+                val c = java.net.URL(statsUrl).openConnection() as java.net.HttpURLConnection
+                c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 15_000; c.readTimeout = 20_000
+                c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=utf-8")
+                c.outputStream.use { it.write("$statsField=${java.net.URLEncoder.encode(payload, "UTF-8")}".toByteArray()) }
+                val r = c.responseCode; c.disconnect(); r in 200..399
+            } catch (_: Exception) { false }
+            if (ok) prefs.statsSentCode = code   // if offline, it's tried again next time the app opens
+            AppLog.i("Stats", if (ok) "sent: $payload" else "not sent (offline?) – will retry")
+        }.start()
     }
 
     private fun sessionInstall(f: java.io.File) {

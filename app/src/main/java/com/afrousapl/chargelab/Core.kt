@@ -443,6 +443,14 @@ class Prefs(ctx: Context) {
     var sbIcon: Boolean
         get() = b("sbIcon", false)
         set(v) = setB("sbIcon", v)
+    /** usage stats: 0 = not asked yet, 1 = yes, 2 = no */
+    var statsChoice: Int
+        get() = i("statsChoice", 0)
+        set(v) = setI("statsChoice", v)
+    /** last version a stats ping was sent for */
+    var statsSentCode: Int
+        get() = i("statsSentCode", 0)
+        set(v) = setI("statsSentCode", v)
     /** last version whose "What's new" was shown */
     var lastSeenCode: Int
         get() = i("lastSeenCode", 0)
