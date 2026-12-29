@@ -29,6 +29,8 @@ class MonitorService : Service() {
         private const val CH_IDLE = "idle"
         private const val CH_ALERT = "alerts"
         private const val ID_FG = 1
+        /** the on-battery notification uses its own ID, so switching never needs a foreground restart */
+        private const val ID_FG_IDLE = 3
 
         fun start(ctx: Context, from: String = "app") {
             try {
@@ -164,8 +166,9 @@ class MonitorService : Service() {
         }
         // 0x40000000 = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE (Android 14+)
         try {
-            if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(ID_FG, buildIdle(null), 0x40000000)
-            else startForeground(ID_FG, buildIdle(null))
+            if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(ID_FG_IDLE, buildIdle(null), 0x40000000)
+            else startForeground(ID_FG_IDLE, buildIdle(null))
+            fgId = ID_FG_IDLE
         } catch (e: Exception) {
             AppLog.e("Service", "Android refused to run in the foreground", e)
         }
@@ -477,6 +480,9 @@ class MonitorService : Service() {
         return Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_bolt), "Stop", pi).build()
     }
 
+    /** ID of the notification currently tied to the foreground service */
+    private var fgId = ID_FG_IDLE
+
     private fun channelBlocked(id: String): Boolean = try {
         !nm.areNotificationsEnabled() || (nm.getNotificationChannel(id)?.importance == NotificationManager.IMPORTANCE_NONE)
     } catch (_: Exception) { false }
@@ -495,15 +501,18 @@ class MonitorService : Service() {
             val what = if (first) "first reading: ${if (live) "charging" else "on battery"}" else "charger ${if (live) "connected" else "disconnected"}"
             AppLog.i("Notify", "$what → '${if (live) "Live charging" else "Waiting for charger"}' notification" + if (channelBlocked(ch)) " (switched off in Android – notification hidden)" else "")
         }
+        val id = if (live) ID_FG else ID_FG_IDLE
         try {
-            if (switched && channelBlocked(ch)) {
-                @Suppress("DEPRECATION") stopForeground(true)
-                if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(ID_FG, n, 0x40000000) else startForeground(ID_FG, n)
-                if (!first) AppLog.i("Notify", "previous notification cleared")
-            } else nm.notify(ID_FG, n)
+            if (id != fgId) {
+                // Moving the foreground notification to the other ID removes the old one, even when the new
+                // category is switched off – and, unlike stopping and restarting the foreground service,
+                // Android allows it while the app is in the background (Android 12+).
+                if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(id, n, 0x40000000) else startForeground(id, n)
+                fgId = id
+            } else nm.notify(id, n)
         } catch (e: Exception) {
             AppLog.e("Notify", "could not update the notification", e)
-            try { nm.notify(ID_FG, n) } catch (_: Exception) {}
+            try { nm.notify(fgId, n) } catch (_: Exception) {}
         }
     }
 

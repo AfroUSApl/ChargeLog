@@ -1,3 +1,6 @@
+## 3.9.8 (code 60)
+- Fixed (Android 12+, mostly Android 16): with "Waiting for charger" switched off, unplugging could make Android refuse ChargeLog's notification change and then stop the monitor ~10 minutes later. Charging and on-battery notifications now use separate IDs, so switching never needs a restart
+
 ## 3.9.7 (code 59)
 - 📊 Optional usage stats: after "What's new" you're asked once – "Help count ChargeLog users?". With Yes, the app version, Android version and phone model are sent once after installing and once after each update – nothing else. Change it any time in Settings → System → Logs
 
