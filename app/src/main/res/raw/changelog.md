@@ -1,3 +1,7 @@
+## 3.9.9 (code 61)
+- 🪵 Logs: an app update is now recorded as "app updated" instead of a warning about the app being killed
+- Headphones log line says whether Apple signals are arriving and if a nearby model was ignored – to find out why AirPods show no reading
+
 ## 3.9.8 (code 60)
 - Fixed (Android 12+, mostly Android 16): with "Waiting for charger" switched off, unplugging could make Android refuse ChargeLog's notification change and then stop the monitor ~10 minutes later. Charging and on-battery notifications now use separate IDs, so switching never needs a restart
 

@@ -151,7 +151,11 @@ class MonitorService : Service() {
         AppLog.i("Service", "start · ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE} · v${Updater.currentName(this)} · battery: ${if (unrestricted) "unrestricted" else "optimised (Android may stop the app)"}")
         // did the previous run end without saying goodbye? (killed by Android, or the app was updated)
         val hb = prefs.heartbeat
-        if (hb > 0) AppLog.w("Service", "previous run ended unexpectedly – last sign of life ${java.text.SimpleDateFormat("dd MMM HH:mm", java.util.Locale.UK).format(java.util.Date(hb))} (killed by Android, or an app update)")
+        val code = Updater.currentCode(this).toInt()
+        val prevCode = prefs.lastRunCode
+        prefs.lastRunCode = code
+        if (prevCode in 1 until code) AppLog.i("Service", "app updated (code $prevCode → $code)")
+        else if (hb > 0) AppLog.w("Service", "previous run ended unexpectedly – last sign of life ${java.text.SimpleDateFormat("dd MMM HH:mm", java.util.Locale.UK).format(java.util.Date(hb))} (killed by Android)")
         prefs.heartbeat = System.currentTimeMillis()
         overlay = Overlay(this, prefs)
         statusText = StatusText(this, prefs)
@@ -297,7 +301,9 @@ class MonitorService : Service() {
         AapClient.update(prefs.apOn && prefs.apDirect, Headsets.appleDevice())
         Monitor.airpodsState = airpods?.state ?: ""
         if (prefs.apOn) {
-            val lvl = if (AirPods.lastSeen > 0) "L ${AirPods.left} · R ${AirPods.right} · case ${AirPods.case}" else "no reading yet"
+            val lvl = if (AirPods.lastSeen > 0) "L ${AirPods.left} · R ${AirPods.right} · case ${AirPods.case}"
+                else "no reading yet (" + (if (AirPodsScanner.seen == 0) "no Apple signals" else "Apple signals arriving") +
+                    (if (AirPods.lastIgnored.isNotEmpty()) ", ignored: ${AirPods.lastIgnored.substringBefore(" (")}" else "") + ")"
             val scan = if (prefs.apApple) Monitor.airpodsState else "off"
             AppLog.change("Headphones", "hp", "AirPods: $lvl · scan: $scan · connected: ${Headsets.connectedNames.joinToString().ifEmpty { "none" }}")
         }

@@ -303,6 +303,10 @@ class Prefs(ctx: Context) {
         get() = i("sbIcoStyle", 1)
         set(v) = setI("sbIcoStyle", v)
     // ---- home-screen widget look ----
+    /** app version code of the last monitor start (tells an update from a kill) */
+    var lastRunCode: Int
+        get() = i("lastRunCode", 0)
+        set(v) = setI("lastRunCode", v)
     /** last "still running" time of the monitor; 0 = it stopped normally */
     var heartbeat: Long
         get() = sp.getLong("heartbeat", 0L)
