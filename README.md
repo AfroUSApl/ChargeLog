@@ -51,7 +51,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 ## 🆕 Latest version: 3.14
 - **❓ Help & troubleshooting:** Settings → About answers common problems, explains logs and reporting, and lists ADB commands you can copy.
-- **📱 More apps:** Settings → About lists my other free apps (Watch9, S5 Vacuum, Polperro 30L) and installs or updates them.
+- **📱 More apps:** Settings → About lists my other free apps (Watch9, Vacuum, Polperro 30L) and installs or updates them.
 - **⬆ Updates without root:** a window shows that Android is installing, tries once more by itself if Android hangs, and offers Try again.
 - **✅ Permissions & setup:** one page in Settings shows every permission, whether it's allowed, and why it's needed.
 - **🎧 AirPods in the background:** with Location "Allow all the time", AirPods keep updating with the screen off; old readings are shown faded.
@@ -104,7 +104,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 - **Permissions & setup** page · **This device** card (model, Android / One UI, chipset, battery, root)
 - **Logs**, **anonymous reports** and **in-app updates** from GitHub
 - **Help & troubleshooting** page with ADB commands
-- **More apps:** install or update my other apps – Watch9, S5 Vacuum, Polperro 30L
+- **More apps:** install or update my other apps – Watch9, Vacuum, Polperro 30L
 
 ---
 
