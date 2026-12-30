@@ -1700,9 +1700,13 @@ class MainActivity : Activity() {
         if (AirPods.hasBackgroundLocation(this)) { toast("Already allowed ✓"); return }
         android.app.AlertDialog.Builder(this)
             .setTitle("AirPods in the background")
-            .setMessage("Android only passes the AirPods' battery broadcast to an app in the background if its Location permission is \"Allow all the time\". ChargeLog never reads or stores your location.\n\nNext: Permissions → Location → Allow all the time.")
-            .setPositiveButton("Open settings") { _, _ ->
-                try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (_: Exception) {}
+            .setMessage("Android only passes the AirPods' battery broadcast to an app in the background if its Location permission is \"Allow all the time\". ChargeLog never reads or stores your location.\n\nNext: choose \"Allow all the time\".")
+            .setPositiveButton("Continue") { _, _ ->
+                // Android 11+ opens the app's Location page with "Allow all the time" for this request
+                try { requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 77) }
+                catch (_: Exception) {
+                    try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (_: Exception) {}
+                }
             }
             .setNegativeButton("Not now", null)
             .show()

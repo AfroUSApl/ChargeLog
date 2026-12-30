@@ -1,3 +1,6 @@
+## 3.10.1 (code 63)
+- Fixed: "Allow all the time" was missing from ChargeLog's Location options, so AirPods could only update while the app was open. Tap "Allow AirPods updates in the background" (or the AirPods card) and choose it
+
 ## 3.10 (code 62)
 - 🎧 AirPods: old readings are shown faded, so a level from hours ago isn't mistaken for the current one
 - When AirPods only update while ChargeLog is open (Location not "Allow all the time"), the card says so – tap it to fix; the log records it too
