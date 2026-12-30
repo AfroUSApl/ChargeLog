@@ -39,7 +39,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 | | |
 |---|---|
-| **Version** | 3.12 |
+| **Version** | 3.13 |
 | **Package** | `com.afrousapl.chargelab` |
 | **Size** | ~2.2 MB |
 | **Made for** | Galaxy Note 20 Ultra – SM-N9860 (One UI 5.1, rooted) · Galaxy Tab A9 – SM-X110 (One UI 8 / Android 16, no root) |
@@ -49,7 +49,8 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 ---
 
-## 🆕 Latest version: 3.12
+## 🆕 Latest version: 3.13
+- **📱 More apps:** Settings → About lists my other free apps (Watch9, S5 Vacuum, Polperro 30L) and installs or updates them.
 - **⬆ Updates without root:** a window shows that Android is installing, tries once more by itself if Android hangs, and offers Try again.
 - **✅ Permissions & setup:** one page in Settings shows every permission, whether it's allowed, and why it's needed.
 - **🎧 AirPods in the background:** with Location "Allow all the time", AirPods keep updating with the screen off; old readings are shown faded.
@@ -101,6 +102,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 - **Settings menu** with a page per topic, **swipe** between tabs, AMOLED dark / light / Material You themes
 - **Permissions & setup** page · **This device** card (model, Android / One UI, chipset, battery, root)
 - **Logs**, **anonymous reports** and **in-app updates** from GitHub
+- **More apps:** install or update my other apps – Watch9, S5 Vacuum, Polperro 30L
 
 ---
 
@@ -253,6 +255,7 @@ ChargeLog has no ads, no accounts and no tracking. Only these ever leave your ph
 |---|---|---|
 | **Update check** | Automatically, to GitHub | A download of the small `update.json` file – nothing about you |
 | **📊 Usage stats** | **Only if you tap "Yes, count me"** – asked once, after the first "What's new" | App version, Android version and phone model, once after installing and once after each update – nothing else |
+| **📱 More apps** | Only when you open *Settings → About → More apps* | Downloads each app's small `update.json` from GitHub (and the APK if you tap Install) – nothing about you |
 | **📮 Anonymous report** | Only when you tap **Send anonymous report** | Latest log lines and battery diagnostics, with Bluetooth device names and your phone's name removed |
 
 The usage-stats question reads: *"Help count ChargeLog users? Sends app version, Android version and phone model once after installing and once after each update – nothing else."* Change your answer any time in **Settings → System → Logs → Count me in usage stats**. The diagnostic log itself stays on your phone unless you share or send it.

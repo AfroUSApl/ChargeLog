@@ -24,6 +24,13 @@
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 
+    <!-- Settings → About → More apps: see whether the developer's other apps are installed -->
+    <queries>
+        <package android:name="com.afrousapl.watch9" />
+        <package android:name="com.afrousapl.s5vacuum" />
+        <package android:name="com.afrousapl.polperro30l" />
+    </queries>
+
     <application
         android:enableOnBackInvokedCallback="true"
         android:allowBackup="false"
@@ -98,6 +105,10 @@
 
         <receiver
             android:name=".InstallReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".OtherInstallReceiver"
             android:exported="false" />
 
         <receiver

@@ -103,25 +103,25 @@ object Updater {
      * Fetches the manifest. The GitHub repository was renamed ChargeLab → ChargeLog, so a saved old
      * address is moved to the new one, and if one name fails the other is tried.
      */
-    fun fetch(manifestUrl: String): Info {
+    fun fetch(manifestUrl: String, defaultApk: String = "ChargeLog.apk"): Info {
         val primary = manifestUrl.replace("/AfroUSApl/ChargeLab/", "/AfroUSApl/ChargeLog/")
         return try {
-            fetchOne(primary)
+            fetchOne(primary, defaultApk)
         } catch (e: Exception) {
             val other = when {
                 primary.contains("/AfroUSApl/ChargeLog/") -> primary.replace("/AfroUSApl/ChargeLog/", "/AfroUSApl/ChargeLab/")
                 else -> null
             } ?: throw e
-            try { fetchOne(other) } catch (_: Exception) { throw e }
+            try { fetchOne(other, defaultApk) } catch (_: Exception) { throw e }
         }
     }
 
-    private fun fetchOne(manifestUrl: String): Info {
+    private fun fetchOne(manifestUrl: String, defaultApk: String): Info {
         val c = open(manifestUrl)
         val text = c.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
         c.disconnect()
         val o = JSONObject(text)
-        val apk = o.optString("apkUrl").ifBlank { o.optString("apk", "ChargeLog.apk") }
+        val apk = o.optString("apkUrl").ifBlank { o.optString("apk", defaultApk) }
         val base = URL(manifestUrl)
         val apkUrl = if (apk.startsWith("http")) apk else URL(base, apk).toString()
         return Info(
@@ -142,8 +142,8 @@ object Updater {
 
     /** Downloads and verifies the APK. Throws on error. */
     /** progress(doneBytes, totalBytes) – totalBytes may be 0 if unknown */
-    fun download(ctx: Context, info: Info, progress: ((Long, Long) -> Unit)? = null): File {
-        val f = apkFile(ctx)
+    fun download(ctx: Context, info: Info, dest: File? = null, progress: ((Long, Long) -> Unit)? = null): File {
+        val f = dest ?: apkFile(ctx)
         cancelRequested = false
         downloadPct = 0
         val c = open(info.apkUrl)

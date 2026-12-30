@@ -1,3 +1,6 @@
+## 3.13 (code 66)
+- 📱 New Settings → About → More apps: my other free apps – Watch9 (smartwatch companion), S5 Vacuum (Roborock remote) and Polperro 30L (dehumidifier remote) – with a short description, the installed and latest version, and Install / Update / Open buttons. Downloads come from GitHub and are checked before Android installs them
+
 ## 3.12 (code 65)
 - ⬆ Updating without root: a window now stays open while Android installs, so you can see it's working. If Android hangs, ChargeLog tries once more by itself, then offers Try again
 - Android 12+: ChargeLog can now update itself without the extra "Update this app?" question (Play Protect may still ask)

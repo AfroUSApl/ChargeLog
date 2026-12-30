@@ -164,6 +164,7 @@ class MainActivity : Activity() {
         Monitor.addListener(listener)
         refreshChannelSwitches()
         refreshSetup()
+        if (appsBox != null) refreshApps(check = false)
         applyScreenOn()
         // headphones were turned on in an older version → ask for anything still missing
         if (prefs.apOn && !askedApPerm && ((prefs.apApple && !AirPods.hasPermission(this)) || !Headsets.hasPermission(this))) {
@@ -1573,6 +1574,14 @@ class MainActivity : Activity() {
             sec("💾  Backup & data", "Backup, restore, reset drain stats", data),
             sec("⬆  App updates", "Installed ${Updater.currentName(this)}", up),
             sec("⚙  System", "Background running, notification settings, logs", sys, lg))
+        val ma = card()
+        cardTitle(ma, "More apps", "free, by the same developer")
+        appsBox = vbox()
+        ma.addView(appsBox)
+        refreshApps(check = false)
+        val maSec = sec("📱  More apps", "Watch9, S5 Vacuum, Polperro 30L – info, install and update", ma)
+        // GitHub is asked only once the page is opened
+        group("About", Triple(maSec.first, maSec.second, { maSec.third(); if (!appsChecked) refreshApps(check = false, silent = true) }))
 
         // ---- this device ----
         val dv = card()
@@ -1720,6 +1729,118 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("Not now", null)
             .show()
+    }
+
+    // ---- More apps (Settings → About) ----
+    private var appsBox: LinearLayout? = null
+    private var appsChecked = false
+    private val appBusy = HashMap<String, String>()
+
+    /** Draws the app list. With check = true, asks GitHub for each app's latest version. */
+    private fun refreshApps(check: Boolean, silent: Boolean = false) {
+        val box = appsBox ?: return
+        box.removeAllViews()
+        for ((i, a) in OtherApps.all.withIndex()) {
+            if (i > 0) divider(box)
+            val inst = OtherApps.installed(this, a.pkg)
+            val last = OtherApps.latest[a.pkg]
+            val self = a.pkg == packageName
+            val row = vbox().apply { setPadding(0, dp(10), 0, dp(10)) }
+            row.addView(text("${a.icon}  ${a.name}", 16f, Pal.TEXT, bold = true))
+            row.addView(text(a.about, 12.5f, Pal.DIM), lp().apply { topMargin = dp(3) })
+            val ver = buildString {
+                append(if (inst != null) "Installed ${inst.second}" else "Not installed")
+                if (last != null) append(" · latest ${last.name}")
+                appBusy[a.pkg]?.let { append(" · $it") }
+            }
+            val upToDate = inst != null && last != null && inst.first >= last.code
+            row.addView(text(ver, 12.5f, if (upToDate) Pal.GREEN else Pal.MUTED), lp().apply { topMargin = dp(4) })
+            val btns = hbox()
+            val busy = appBusy[a.pkg] != null && appBusy[a.pkg]!!.endsWith("…")
+            when {
+                self -> btns.addView(button("App updates") {
+                    sectionCards["⬆  App updates"]?.let { openSection("⬆  App updates", it) }
+                }, lp(0, WRAP, 1f))
+                busy -> {}
+                inst == null -> btns.addView(button(if (last != null) "Install ${last.name}" else "Install", filled = true) { getApp(a) }, lp(0, WRAP, 1f))
+                last != null && inst.first < last.code -> btns.addView(button("Update to ${last.name}", filled = true) { getApp(a) }, lp(0, WRAP, 1f))
+                else -> btns.addView(button("Open") {
+                    packageManager.getLaunchIntentForPackage(a.pkg)?.let { startActivity(it) } ?: toast("Can't open ${a.name}")
+                }, lp(0, WRAP, 1f))
+            }
+            btns.addView(button("GitHub") {
+                try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(a.page))) } catch (_: Exception) { toast(a.page) }
+            }, lp(0, WRAP, 1f).apply { if (btns.childCount > 0) leftMargin = dp(8) })
+            row.addView(btns, lp().apply { topMargin = dp(8) })
+            box.addView(row)
+        }
+        box.addView(text(
+            "Downloads come from each app's GitHub releases page and are checked (SHA-256) before Android installs them. Android asks you to confirm every install.",
+            11.5f, Pal.DIM
+        ), lp().apply { topMargin = dp(8) })
+        box.addView(button("Check for new versions") { refreshApps(check = true) }, lp().apply { topMargin = dp(8) })
+        if (check || silent) {
+            appsChecked = true
+            Thread {
+                var failed = 0
+                for (a in OtherApps.all) {
+                    try {
+                        OtherApps.latest[a.pkg] = Updater.fetch(a.manifest, a.apk)
+                    } catch (e: Exception) {
+                        failed++
+                        AppLog.w("Apps", "could not check ${a.name}: ${e.message}")
+                    }
+                }
+                runOnUiThread {
+                    refreshApps(check = false)
+                    if (check) toast(if (failed == 0) "Checked ✓" else "Couldn't reach GitHub – check the internet connection")
+                }
+            }.start()
+        }
+    }
+
+    /** Downloads the latest APK of another app and hands it to Android's installer. */
+    private fun getApp(a: OtherApps.App) {
+        if (!packageManager.canRequestPackageInstalls()) {
+            toast("Allow ChargeLog to install apps, then tap again")
+            try {
+                startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName")))
+            } catch (_: Exception) {}
+            return
+        }
+        appBusy[a.pkg] = "downloading…"
+        refreshApps(check = false)
+        OtherApps.onResult = { pkg, ok, msg ->
+            runOnUiThread {
+                appBusy[pkg] = msg
+                if (ok) OtherApps.all.find { it.pkg == pkg }?.let { OtherApps.file(this, it).delete() }
+                refreshApps(check = false)
+                toast(msg)
+            }
+        }
+        Thread {
+            try {
+                val info = OtherApps.latest[a.pkg] ?: Updater.fetch(a.manifest, a.apk).also { OtherApps.latest[a.pkg] = it }
+                AppLog.i("Apps", "downloading ${a.name} ${info.name}")
+                var shown = -10
+                val f = Updater.download(this, info, OtherApps.file(this, a)) { done, total ->
+                    val pct = if (total > 0) (done * 100 / total).toInt() else -1
+                    if (pct >= shown + 10) {
+                        shown = pct
+                        runOnUiThread { appBusy[a.pkg] = "downloading $pct%…"; refreshApps(check = false) }
+                    }
+                }
+                runOnUiThread { appBusy[a.pkg] = "installing…"; refreshApps(check = false) }
+                OtherApps.install(this, a, f)
+            } catch (e: Exception) {
+                AppLog.w("Apps", "${a.name} failed: ${e.message}")
+                runOnUiThread {
+                    appBusy[a.pkg] = "failed"
+                    refreshApps(check = false)
+                    toast("${a.name}: ${e.message}")
+                }
+            }
+        }.start()
     }
 
     private class SetupItem(val title: String, val why: String, val ok: Boolean, val optional: Boolean, val fix: (() -> Unit)?)
