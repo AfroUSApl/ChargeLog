@@ -2,7 +2,7 @@
 
 > Formerly **ChargeLab** – renamed in v3.8.1 (December 2026).
 
-**A charging and battery monitor for Samsung Galaxy phones and tablets, with extra detail on rooted devices.**
+**ChargeLog – live charging & battery monitor for Android.** Tuned for Samsung Galaxy phones and tablets, works on other Android 10+ phones too, with extra detail on rooted devices.
 
 ChargeLog shows exactly what happens while your phone charges: live watts, amps, voltage, temperatures and the charging phase, plus a time-based graph. It records every charging session automatically and reports your battery's *real* health, not the 100% that many apps show.
 
@@ -51,12 +51,9 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 ## 🆕 Latest version: 3.11
 - **✅ Permissions & setup:** one page in Settings shows every permission, whether it's allowed, and why it's needed.
-- **📊 Optional usage stats** (asked once, off unless you tap Yes): app version, Android version and phone model, sent once after installing and after each update – nothing else. See [Privacy](#-privacy).
-- **📮 Anonymous reports:** found a problem? Settings → System → Logs → Send anonymous report.
-- **🪵 Logs** (Settings → System): share a diagnostic log when reporting a problem.
-- **👆 Swipe gestures:** swipe between tabs, swipe right (or use Back) to leave a settings page. Back closes the app only from the Live tab.
-- **New name: ChargeLog** (formerly ChargeLab; briefly ChargeScope in 3.8). Same app, same settings and history – it updates over the old version as usual.
-- **🧩 Widget looks:** Bar, Ring, Tiles or Text only, any background, shape and values.
+- **🎧 AirPods in the background:** with Location "Allow all the time", AirPods keep updating with the screen off; old readings are shown faded.
+- **📮 Anonymous reports** and **📊 optional usage stats** (asked once, off unless you tap Yes) – see [Privacy](#-privacy).
+- **🪵 Logs** that explain what the app did and why, for quick bug fixing.
 
 📜 **All changes:** each release on the **[Releases](../../releases)** page lists what changed in that version. Inside the app: *Settings → App updates → What's new · version history*. Full list: [`changelog.md`](app/src/main/res/raw/changelog.md).
 
@@ -64,42 +61,45 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 ## ✨ Features
 
-### Live screen
-- **Big power reading:** live charging power in watts, inside a ring that shows battery %
-- **Time to full**, charger type (*Fast 15 W / Super Fast 25 W / Super Fast 2.0 45 W / wireless / USB*)
-- **Charging phase:** CC or CV, plus Samsung's direct-charging step
-- **Live tiles:** voltage, current, DC input current, battery temperature, charger temperature, CPU temperature (amber when warm, red when hot)
-- **Discharge mode:** when unplugged, shows the power the phone is using
+### ⚡ Live
+- **Charging power** in watts inside a ring showing battery %, time to full and charger type (*Fast 15 W / Super Fast 25 W / 45 W / wireless / USB*)
+- **Charging phase** explained – CC or CV, and why charging slows above ~80 %
+- **Live tiles:** voltage, current, DC input, battery / charger / CPU temperature
+- **On battery:** discharge power, time left, and drain since unplugging (average, screen on, screen off)
+- **Graph** on a real time axis: W, A, V, °C and % – pinch, pan, tap for values
 
-### Session tracking
-- **Auto-start:** a session starts automatically when you plug in and is saved when you unplug
-- **Session stats:** duration, start %, % gained, **mAh added**, **Wh added**, peak and average watts
+### ☰ History & cost
+- **Every charge saved** automatically: mAh, Wh, peak and average watts, max temperature, electricity cost
+- **Survives restarts:** the charge in progress is saved every minute, so an app update or restart doesn't lose it
+- **Charger comparison:** name your chargers and see which one (and which cable) is fastest; alert when one gets slower
+- **Weekly report** notification · **CSV export**
 
-### Graph
-- **Real time axis:** minutes since plug-in, not sample numbers
-- **Series:** toggle **W**, **A**, **V**, **°C** and **%**, alone or overlaid; each series gets its own scale
-- **Pinch** to zoom, **drag** to pan, **tap** to read exact values, **double-tap** to reset
+### ♥ Battery health
+- **Real capacity measured from your own charges**, not the 100 % many apps show, with a capacity trend over time
+- **Cycle count**, design capacity, Samsung's fuel-gauge health (`fg_asoc`, root)
+- **Diagnostics:** raw battery values, every power supply and live samples – with or without root
 
-### History
-- **Saved sessions:** every charge over 1 minute is saved with its full graph
-- **Per-session stats:** mAh, Wh, peak W, max temperature, and estimated battery capacity
-- **CSV export** (one session or all) to `Download/ChargeLog/`
-- **Delete** any session
+### 🌙 Charge control (root)
+- **Charge limit** (Samsung "Protect battery", 85 %)
+- **Smart overnight charging:** holds the battery lower from **bedtime**, then finishes to 100 % just before your alarm – daytime charging stays normal
 
-### Battery health
-- **Real health %** from Samsung's fuel gauge (`fg_asoc`)
-- **Cycle count**, design capacity, estimated real capacity
-- **Measured capacity:** calculated from your own charges (mAh added ÷ % gained, from sessions with ≥ 30 % gained)
-- **Diagnostics:** a raw sysfs viewer with a copy button, useful for bug reports
+### 📶 On your screen
+- **Status bar text**, e.g. `6.6W · 🔋80% · 🖥46°`: choose the values and icons (black & white in the text colour, or colour), position, size, colour, Smart placement around icons
+- **Floating overlay** bubble · **Quick Settings tile**
+- **Home screen widget:** Bar, Ring (battery % around, watts inside), Tiles or Text only; dark / light / see-through / colour background, shapes, and the values you pick
 
-### Alerts and controls
-- **Alerts:** battery temperature (36–46 °C), target % (60–100 %), battery full
-- **Protect battery:** toggles Samsung's 85 % charge limit (root)
-- **Live notification:** e.g. `6.98 W · 1.62 A · 82%`, with a **Stop** button
-- **Keep screen on** while the app is open
-- **Refresh rate:** 0.5 s, 1 s, 2 s or 5 s
-- **Fixes:** power smoothing and current-sign inversion
-- **AMOLED black** theme
+### 🎧 Headphones
+- **AirPods & Beats:** left, right and case from their Bluetooth broadcast (10 % steps), or just the lower bud – in the app, status bar, bubble and notification
+- **Other Bluetooth earbuds** (Soundcore, Galaxy Buds…): one combined %, like the phone's Bluetooth settings; car kits are ignored
+- **Low headphone battery alert**
+
+### 🔔 Alerts
+- Battery temperature, target % (e.g. 80 %), battery full, cable / port problems, slower-than-usual charger
+
+### ⚙ App
+- **Settings menu** with a page per topic, **swipe** between tabs, AMOLED dark / light / Material You themes
+- **Permissions & setup** page · **This device** card (model, Android / One UI, chipset, battery, root)
+- **Logs**, **anonymous reports** and **in-app updates** from GitHub
 
 ---
 
@@ -115,12 +115,12 @@ Go to **[Releases](../../releases/latest)** and download the latest APK on your 
 
 ### 3. First launch
 1. Open **ChargeLog** and allow **notifications**.
-2. When **Magisk** asks, tap **Grant** for root access. The badge at the top right should show **ROOT ✓**.
-3. Go to **Settings → Allow background running** and confirm. Without this, One UI may stop the background service and auto-start won't work.
+2. Rooted? When **Magisk** asks, tap **Grant**. The badge at the top right shows **ROOT ✓** (or **NO ROOT**, which is fine too).
+3. Open **Settings → ✅ Permissions & setup** and tap **Allow** on anything without a ✓ – most importantly **Battery: Unrestricted**, so Android doesn't close ChargeLog in the background.
 4. Plug in a charger, and a session starts automatically.
 
 ### Updating
-Download the newer APK and install it over the old one. All builds use the same signing key, so your history and settings are kept.
+ChargeLog checks GitHub for updates and can install them itself (**Settings → App updates**). You can also download the newer APK and install it over the old one. All builds use the same signing key, so your history and settings are kept.
 
 ### Uninstalling
 Uninstall it like any other app. Nothing is left behind except CSV files you exported to `Download/ChargeLog/`.
@@ -152,7 +152,8 @@ If you denied root by mistake, open Magisk → **Superuser** → enable ChargeLo
 | **⚡ Live** | Real-time readings, current session, graph, health summary, quick toggles. Use **Stop / Start** next to the status pill to control monitoring. |
 | **☰ History** | Tap a session to open its graph, export it as CSV, or delete it. **Export all CSV** saves every session to one file. |
 | **♥ Health** | Health %, cycles, capacities. **Show raw sysfs** lists every battery value the kernel reports. |
-| **⚙ Settings** | Auto-start, refresh rate, alerts, protect battery, keep screen on, background permission. |
+| **🌙 Night** | Smart overnight charging: bedtime, ready-by time or alarm, and tonight's plan (root). |
+| **⚙ Settings** | A menu of pages: Permissions & setup, monitoring, alerts, chargers & cost, charge control, status bar text, overlay, widget, headphones, appearance, backup, updates, system & logs. |
 
 **CSV columns:** `session_start, time_s, percent, voltage_V, current_A, power_W, battery_temp_C, charger_temp_C`
 
@@ -190,7 +191,7 @@ If you denied root by mistake, open Magisk → **Superuser** → enable ChargeLo
 - Estimated capacity: `mAh added ÷ (% gained / 100)`
 
 **Architecture:**
-- **Language:** Kotlin, Android framework only. No third-party libraries; the graph and ring are custom Canvas views.
+- **Language:** Kotlin, Android framework views only. The graph, ring, widget and status bar icons are drawn with custom Canvas code. One small library: LSPosed's *HiddenApiBypass* (for the experimental AirPods direct connection).
 - **`MonitorService`:** a foreground service that samples, keeps the session, posts the notification and fires alerts. While unplugged it idles at a 10 s refresh.
 - **`BootReceiver`:** restarts monitoring after a reboot or app update.
 - **Storage:** history is JSON in the app's private storage (up to 4 000 points per session); settings are in SharedPreferences.
@@ -223,15 +224,16 @@ The toolchain is AGP 8.10.1, Kotlin 2.1.20 and Gradle 8.11.1, with compileSdk 36
 - Health is **measured from charging**: after about 30 % of total charging (for example, one 40 → 70 % charge), ChargeLog shows the real capacity compared with 5 100 mAh. The tablet's own charge counter under-reports by about 50 % on some units, so it's flagged ⚠ and not used.
 
 ## ⚠️ Known limitations
-
-- Built and tuned for the **Note 20 Ultra (SM-N9860)**. Other Samsung models will probably work; non-Samsung phones work in basic mode.
-- Charger-type labels come from `hv_charger_status` and may differ on some firmware.
-- `fg_asoc` isn't available on every kernel. If it's missing, health shows "not reported", and the capacity measured from charging is still available.
-- Battery-side power is lower than wall power, because of charger and conversion losses.
-- One UI may still kill the service if background running isn't allowed.
+- Tuned on the **Galaxy Note 20 Ultra** (root) and **Galaxy Tab A9** (Android 16, no root); also tested on a Galaxy S5 (LineageOS 13), Galaxy S9 (custom One UI) and a MediaTek phone. Other phones work, sometimes with fewer details.
+- Some older kernels report current without a sign or in unusual units – ChargeLog detects most cases; if amps look 1000× off, set **Settings → Monitoring → Current unit**.
+- Charger-type labels come from `hv_charger_status` and may differ on some firmware. `fg_asoc` isn't on every kernel – then health comes from measured charges.
+- AirPods report battery in 10 % steps; the case only while open. The 1 % *direct connection* (Advanced) is blocked by an Android Bluetooth bug on most phones.
+- Battery-side power is lower than wall power (charger and conversion losses).
+- Android may still stop ChargeLog if **Battery: Unrestricted** isn't allowed.
 
 ## 🗺 Roadmap
-
+- Battery-health trend in the weekly report
+- Loose-cable warning after repeated short disconnects
 - Per-app battery drain
 
 ## 🐞 Reporting a problem
