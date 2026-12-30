@@ -157,6 +157,8 @@ class MonitorService : Service() {
         if (prevCode in 1 until code) AppLog.i("Service", "app updated (code $prevCode → $code)")
         else if (hb > 0) AppLog.w("Service", "previous run ended unexpectedly – last sign of life ${java.text.SimpleDateFormat("dd MMM HH:mm", java.util.Locale.UK).format(java.util.Date(hb))} (killed by Android)")
         prefs.heartbeat = System.currentTimeMillis()
+        if (prefs.apOn && prefs.apApple && !AirPods.hasBackgroundLocation(this))
+            AppLog.w("Headphones", "Location isn't 'Allow all the time' – Android delivers AirPods readings only while ChargeLog is open")
         overlay = Overlay(this, prefs)
         statusText = StatusText(this, prefs)
         airpods = AirPodsScanner(this)

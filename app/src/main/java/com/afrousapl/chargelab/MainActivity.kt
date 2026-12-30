@@ -1694,6 +1694,20 @@ class MainActivity : Activity() {
         chanSync = false
     }
 
+    /** AirPods' broadcast reaches ChargeLog in the background only with Location "Allow all the time" (Android rule). */
+    private fun allowBackgroundLocation() {
+        if (!AirPods.hasLocation(this)) { requestAirPodsPermission(); return }
+        if (AirPods.hasBackgroundLocation(this)) { toast("Already allowed ✓"); return }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("AirPods in the background")
+            .setMessage("Android only passes the AirPods' battery broadcast to an app in the background if its Location permission is \"Allow all the time\". ChargeLog never reads or stores your location.\n\nNext: Permissions → Location → Allow all the time.")
+            .setPositiveButton("Open settings") { _, _ ->
+                try { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (_: Exception) {}
+            }
+            .setNegativeButton("Not now", null)
+            .show()
+    }
+
     private fun sysProp(key: String): String = try {
         Class.forName("android.os.SystemProperties").getMethod("get", String::class.java).invoke(null, key) as? String ?: ""
     } catch (_: Throwable) { "" }
@@ -1786,12 +1800,19 @@ class MainActivity : Activity() {
         }
         val ago = (System.currentTimeMillis() - AirPods.lastSeen) / 1000
         apTitle?.text = "🎧 " + AirPods.model.uppercase()
+        // Without "Allow all the time" location, Android only delivers the AirPods' broadcast while ChargeLog is on screen
+        val noBg = AirPods.source != "direct" && !AirPods.hasBackgroundLocation(this)
         apSub?.text = (if (ago < 15 || (AirPods.source == "direct" && AirPods.fresh)) "live" else if (ago < 120) "${ago}s ago" else if (ago < 2 * 3600) "${ago / 60} min ago"
             else if (ago < 48 * 3600) "${ago / 3600} h ago" else "${ago / 86400} days ago") +
-            (if (AirPods.source == "direct") " · direct" else "")
+            (if (AirPods.source == "direct") " · direct" else "") +
+            (if (ago >= 120 && noBg) " · tap to allow background updates" else "")
+        apRow?.setOnClickListener { if (noBg) allowBackgroundLocation() }
         v(apL, AirPods.left, AirPods.chargingL)
         v(apR, AirPods.right, AirPods.chargingR)
         v(apC, AirPods.case, AirPods.chargingCase)
+        // an old reading is shown faded, so it isn't mistaken for the current level
+        val stale = ago > 10 * 60
+        for (t in listOf(apL, apR, apC)) t?.alpha = if (stale) 0.45f else 1f
         if (AirPods.case >= 0 && System.currentTimeMillis() - AirPods.caseSeen > 5 * 60_000L) {
             ((apC?.parent as? LinearLayout)?.getChildAt(0) as? TextView)?.text = "Case (earlier)"
         } else ((apC?.parent as? LinearLayout)?.getChildAt(0) as? TextView)?.text = "Case"
@@ -2096,13 +2117,8 @@ class MainActivity : Activity() {
             AirPods.updateAllowed(it, Headsets.connectedNames)
             updateLive()
         }
-        apc.addView(button("Allow AirPods updates in the background") {
-            if (!AirPods.hasLocation(this)) { requestAirPodsPermission(); return@button }
-            toast("Permissions → Location → Allow all the time")
-            try {
-                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-            } catch (_: Exception) {
-            }
+        apc.addView(button(if (AirPods.hasBackgroundLocation(this)) "AirPods update in the background ✓" else "Allow AirPods updates in the background") {
+            allowBackgroundLocation()
         }, lp().apply { topMargin = dp(8) })
         switchRow(apc, "Direct connection (experimental)", "1% steps over the AirPods' own link. Most phones' Bluetooth refuses it (an Android bug) – works on Pixel with Android 16 QPR3, OnePlus/OPPO with Android 16, or with LibrePods' root fix.", prefs.apDirect) {
             prefs.apDirect = it

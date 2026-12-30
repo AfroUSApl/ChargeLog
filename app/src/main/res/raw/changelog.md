@@ -1,3 +1,7 @@
+## 3.10 (code 62)
+- 🎧 AirPods: old readings are shown faded, so a level from hours ago isn't mistaken for the current one
+- When AirPods only update while ChargeLog is open (Location not "Allow all the time"), the card says so – tap it to fix; the log records it too
+
 ## 3.9.9 (code 61)
 - 🪵 Logs: an app update is now recorded as "app updated" instead of a warning about the app being killed
 - Headphones log line says whether Apple signals are arriving and if a nearby model was ignored – to find out why AirPods show no reading
