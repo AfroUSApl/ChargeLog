@@ -39,7 +39,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 | | |
 |---|---|
-| **Version** | 3.11 |
+| **Version** | 3.12 |
 | **Package** | `com.afrousapl.chargelab` |
 | **Size** | ~2.2 MB |
 | **Made for** | Galaxy Note 20 Ultra – SM-N9860 (One UI 5.1, rooted) · Galaxy Tab A9 – SM-X110 (One UI 8 / Android 16, no root) |
@@ -49,7 +49,8 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 ---
 
-## 🆕 Latest version: 3.11
+## 🆕 Latest version: 3.12
+- **⬆ Updates without root:** a window shows that Android is installing, tries once more by itself if Android hangs, and offers Try again.
 - **✅ Permissions & setup:** one page in Settings shows every permission, whether it's allowed, and why it's needed.
 - **🎧 AirPods in the background:** with Location "Allow all the time", AirPods keep updating with the screen off; old readings are shown faded.
 - **📮 Anonymous reports** and **📊 optional usage stats** (asked once, off unless you tap Yes) – see [Privacy](#-privacy).

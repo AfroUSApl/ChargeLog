@@ -1,3 +1,9 @@
+## 3.12 (code 65)
+- ⬆ Updating without root: a window now stays open while Android installs, so you can see it's working. If Android hangs, ChargeLog tries once more by itself, then offers Try again
+- Android 12+: ChargeLog can now update itself without the extra "Update this app?" question (Play Protect may still ask)
+- Fixed: installs left over from an earlier try are cleared, and a late message about an old try no longer shows as "update failed"
+- 🪵 Logs: each step of an update is recorded
+
 ## 3.11 (code 64)
 - ✅ New Settings → Permissions & setup: every permission ChargeLog uses in one list – ✓ when allowed, an Allow button when not, and a plain explanation of why it's needed (e.g. Location is only how Android lets apps hear the AirPods' battery – your location is never read)
 

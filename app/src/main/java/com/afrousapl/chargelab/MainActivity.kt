@@ -2921,13 +2921,104 @@ class MainActivity : Activity() {
             }
             return
         }
-        Thread {
-            try {
-                Updater.installSession(this, f)
-            } catch (e: Exception) {
-                runOnUiThread { toast("Install failed: ${e.message}") }
+        InstallWindow(f).start()
+    }
+
+    /**
+     * Window for the normal (non-root) install. Android does the installing, so this can only watch it:
+     * it shows that work is going on, tries once more by itself when Android hangs, and offers Try again.
+     */
+    private inner class InstallWindow(private val f: java.io.File) {
+        private val label = text("Installing the update…", 14f, Pal.TEXT)
+        private val detail = text("", 12.5f, Pal.MUTED)
+        private val bar = android.widget.ProgressBar(this@MainActivity, null, android.R.attr.progressBarStyleHorizontal).apply {
+            isIndeterminate = true
+            indeterminateTintList = android.content.res.ColorStateList.valueOf(Pal.GREEN)
+        }
+        private val dlg: AlertDialog
+        private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+        private var id = -1
+        private var retried = false
+        private var since = 0L
+        private var covered = 0          // seconds that a question from Android or Play Protect was on top
+        private var lastCovered = 0L
+
+        init {
+            val box = vbox().apply { setPadding(dp(24), dp(12), dp(24), dp(4)) }
+            box.addView(label)
+            box.addView(bar, lp().apply { topMargin = dp(12) })
+            box.addView(detail, lp().apply { topMargin = dp(6) })
+            dlg = AlertDialog.Builder(this@MainActivity)
+                .setTitle("⬆ Updating").setView(box).setCancelable(false)
+                .setNegativeButton("Cancel", null).setPositiveButton("Try again", null).show()
+            buttons(false)
+        }
+
+        private fun gone() = isFinishing || isDestroyed || !dlg.isShowing
+        private fun now() = android.os.SystemClock.elapsedRealtime()
+        private fun inFront() = dlg.window?.decorView?.hasWindowFocus() == true
+
+        private fun buttons(on: Boolean) {
+            val v = if (on) View.VISIBLE else View.GONE
+            dlg.getButton(AlertDialog.BUTTON_NEGATIVE)?.apply { visibility = v; setOnClickListener { stop("by the user"); close() } }
+            dlg.getButton(AlertDialog.BUTTON_POSITIVE)?.apply { visibility = v; setOnClickListener { stop("trying again"); start() } }
+        }
+        private fun stop(why: String) { if (id != -1) { Updater.abandon(this@MainActivity, id, why); id = -1 } }
+        private fun close() { ui.removeCallbacksAndMessages(null); Updater.onFailed = null; if (dlg.isShowing) dlg.dismiss() }
+
+        fun start(again: Boolean = false) {
+            buttons(false)
+            bar.visibility = View.VISIBLE
+            label.text = if (again) "Android did not finish the install.\nTrying once more…" else "Installing the update…"
+            detail.text = "ChargeLog closes by itself to finish. Android or Play Protect may ask you something first."
+            covered = 0; lastCovered = 0; since = now()
+            Updater.onFailed = { msg -> ui.post { failed(msg) } }
+            Thread {
+                try {
+                    val n = Updater.installSession(this@MainActivity, f)
+                    ui.post { if (Updater.session == n) { id = n; since = now(); ui.postDelayed({ watch(n) }, 1000) } }
+                } catch (e: Exception) {
+                    AppLog.w("Update", "install failed: ${e.message}")
+                    ui.post { failed(e.message ?: "Unknown error") }
+                }
+            }.start()
+        }
+
+        private fun failed(msg: String) {
+            ui.removeCallbacksAndMessages(null)
+            if (gone()) return
+            id = -1
+            bar.visibility = View.GONE
+            label.text = "Not updated"
+            detail.text = msg
+            buttons(true)
+            refreshUpdateStatus()
+        }
+
+        private fun watch(n: Int) {
+            if (id != n || Updater.session != n) return
+            if (gone()) { Updater.onFailed = null; return }
+            if (!Updater.isOpen(this@MainActivity, n)) {
+                // finished or refused; the answer normally comes at the same moment, so give it a little time
+                ui.postDelayed({ if (id == n && Updater.session == n) { Updater.session = -1; failed("Android stopped the update without giving a reason. Please try again.") } }, 4000)
+                return
             }
-        }.start()
+            if (!inFront()) { covered++; lastCovered = now() }
+            // after a question has been answered the install is still working, so wait longer
+            val stuck = if (covered < 2) now() - since >= 25_000 else now() - lastCovered >= 60_000
+            if (stuck && covered < 2 && !Updater.asked && !retried) {
+                retried = true
+                stop("no answer for 25 s, trying once more")
+                start(again = true)
+                return
+            }
+            if (stuck && dlg.getButton(AlertDialog.BUTTON_POSITIVE)?.visibility != View.VISIBLE) {
+                AppLog.w("Update", "install $n still open after ${(now() - since) / 1000} s")
+                detail.text = "Android is taking longer than usual. Look for a question from Android or Play Protect, wait a little more, or tap Try again."
+                buttons(true)
+            }
+            ui.postDelayed({ watch(n) }, 1000)
+        }
     }
 
     // ---- v2.0 helpers ----

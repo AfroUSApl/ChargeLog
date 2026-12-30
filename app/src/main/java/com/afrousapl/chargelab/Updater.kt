@@ -45,6 +45,16 @@ object Updater {
     @Volatile
     var cancelRequested = false
 
+    /** The install that is running, or -1. */
+    @Volatile
+    var session = -1
+    /** Android is showing its own "Update this app?" question. */
+    @Volatile
+    var asked = false
+    /** Set while the install window is open: gets the error text when the install fails. */
+    @Volatile
+    var onFailed: ((String) -> Unit)? = null
+
     fun currentCode(ctx: Context): Long = try {
         val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
         if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else @Suppress("DEPRECATION") pi.versionCode.toLong()
@@ -198,9 +208,25 @@ object Updater {
     fun rootInstallLog(): String =
         Root.exec("cat /data/local/tmp/chargelab_install.log 2>/dev/null")?.joinToString(" ")?.trim() ?: ""
 
-    /** Standard Android installer (shows a confirmation the first time). Call from the foreground. */
-    fun installSession(ctx: Context, f: File) {
+    /** True while Android still has this install open. */
+    fun isOpen(ctx: Context, id: Int): Boolean = ctx.packageManager.packageInstaller.getSessionInfo(id) != null
+
+    /** Gives up on an install that hangs. */
+    fun abandon(ctx: Context, id: Int, why: String) {
+        if (session == id) session = -1
+        try {
+            ctx.packageManager.packageInstaller.abandonSession(id)
+            AppLog.i("Update", "install $id stopped: $why")
+        } catch (e: Exception) {
+            AppLog.w("Update", "could not stop install $id: ${e.message}")
+        }
+    }
+
+    /** Standard Android installer (shows a confirmation the first time). Call from the foreground. Returns the install's number. */
+    fun installSession(ctx: Context, f: File): Int {
         val pi = ctx.packageManager.packageInstaller
+        // installs left over from an earlier try can hold up the new one
+        for (old in pi.mySessions) abandon(ctx, old.sessionId, "left over from an earlier try")
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(ctx.packageName)
         if (Build.VERSION.SDK_INT >= 31) {
@@ -219,8 +245,12 @@ object Updater {
             val pending = PendingIntent.getBroadcast(
                 ctx, id, Intent(ctx, InstallReceiver::class.java).setPackage(ctx.packageName), flags
             )
+            session = id
+            asked = false
+            AppLog.i("Update", "file handed to Android (install $id)")
             s.commit(pending.intentSender)
         }
+        return id
     }
 
     // ---- background check (called from MonitorService) ----
@@ -311,8 +341,14 @@ object Updater {
 /** Receives the installer result; opens the system confirmation screen when Android asks for it. */
 class InstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+        val st = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        val id = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+        AppLog.i("Update", "Android's answer for install $id: $st ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: ""}")
+        // about an earlier try, which can be reported long after the update worked
+        if (id != Updater.session && (Updater.session != -1 || st == PackageInstaller.STATUS_FAILURE_ABORTED)) return
+        when (st) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                Updater.asked = true
                 val confirm: Intent? = if (Build.VERSION.SDK_INT >= 33)
                     intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
                 else @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_INTENT)
@@ -327,8 +363,10 @@ class InstallReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_SUCCESS -> Updater.status = "Updated ✓"
             else -> {
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "unknown error"
+                Updater.session = -1
                 Updater.status = "Install failed: $msg"
-                Updater.notify(context, "ChargeLog update failed", msg, false)
+                val text = if (st == PackageInstaller.STATUS_FAILURE_ABORTED) "The install was cancelled. Your current version is still in place." else msg
+                Updater.onFailed?.invoke(text) ?: Updater.notify(context, "ChargeLog update failed", text, false)
             }
         }
     }
