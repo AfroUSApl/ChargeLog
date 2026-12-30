@@ -24,8 +24,8 @@ object OtherApps {
             "This app. Charging and battery monitor: live watts, real battery health, every charge saved, AirPods battery."),
         App("Watch9", "⌚", "com.afrousapl.watch9", "Watch9", "Watch9.apk",
             "Companion app for the \"Watch 9\" smartwatch: health data, reminders and watch faces. Works on older phones too. No account, no cloud."),
-        App("S5 Vacuum", "🧹", "com.afrousapl.s5vacuum", "S5Vacuum", "S5Vacuum.apk",
-            "Remote for the Roborock S5 Max running Valetudo: clean rooms or zones, manual control, maintenance. Talks to the robot on your home network – no cloud."),
+        App("Vacuum", "🧹", "com.afrousapl.s5vacuum", "S5Vacuum", "S5Vacuum.apk",
+            "Remote for robot vacuums running Valetudo (made for the Roborock S5 Max): clean rooms or zones, manual control, maintenance. Talks to the robot on your home network – no cloud."),
         App("Polperro 30L", "💧", "com.afrousapl.polperro30l", "Polperro30L", "Polperro30L.apk",
             "Remote for the Polperro L30 dehumidifier, laid out like its front panel: modes, humidity, schedules. Home network only – no cloud account."),
     )

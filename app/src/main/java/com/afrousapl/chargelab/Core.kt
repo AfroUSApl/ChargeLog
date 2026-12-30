@@ -315,6 +315,11 @@ class Prefs(ctx: Context) {
     val reportId: String
         get() = sp.getString("reportId", null) ?: java.util.UUID.randomUUID().toString().take(8).also { sp.edit().putString("reportId", it).apply() }
     /** keep the diagnostic log (Settings → System → Logs) */
+    /** Settings mode: -1 = not chosen yet, 0 = Simple, 1 = Advanced. */
+    var uiMode: Int
+        get() = i("uiMode", -1)
+        set(v) = setI("uiMode", v)
+
     var logOn: Boolean
         get() = b("logOn", true)
         set(v) = setB("logOn", v)

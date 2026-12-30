@@ -260,6 +260,20 @@ class MainActivity : Activity() {
         return c.screenWidthDp >= 600 && c.screenWidthDp > c.screenHeightDp && c.smallestScreenWidthDp >= 480
     }
 
+    /** Simple mode hides detailed screens and settings. New installs start Simple, updated ones Advanced. */
+    private val simple: Boolean
+        get() {
+            if (prefs.uiMode == -1) {
+                val fresh = try {
+                    val pi = packageManager.getPackageInfo(packageName, 0)
+                    pi.firstInstallTime == pi.lastUpdateTime
+                } catch (_: Exception) { false }
+                prefs.uiMode = if (fresh) 0 else 1
+                AppLog.i("App", "settings mode set to ${if (fresh) "Simple (new install)" else "Advanced (updated)"}")
+            }
+            return prefs.uiMode == 0
+        }
+
     private fun buildRoot(): View {
         val rail = useRail()
         val main = vbox().apply { setBackgroundColor(Pal.BG) }
@@ -310,6 +324,7 @@ class MainActivity : Activity() {
                 val t = navItem(i, l).apply { setPadding(0, dp(14), 0, dp(14)) }
                 navItems.add(t)
                 nav.addView(t, lp(MATCH, WRAP))
+                if (i == 3 && simple) t.visibility = View.GONE
             }
             root.addView(nav, lp(dp(84), MATCH))
             root.addView(View(this).apply { setBackgroundColor(Pal.DIVIDER) }, lp(dp(1), MATCH))
@@ -324,6 +339,7 @@ class MainActivity : Activity() {
             val t = navItem(i, l)
             navItems.add(t)
             nav.addView(t, lp(0, WRAP, 1f))
+            if (i == 3 && simple) t.visibility = View.GONE
         }
         main.addView(nav)
         return main
@@ -385,7 +401,8 @@ class MainActivity : Activity() {
                 val dx = ev.rawX - swDownX; val dy = ev.rawY - swDownY
                 if (Math.abs(dx) > dp(90) && Math.abs(dx) > Math.abs(dy) * 2.2f && ev.eventTime - swDownT < 700) {
                     if (currentTab in 0..4) {
-                        val next = currentTab + if (dx < 0) 1 else -1
+                        var next = currentTab + if (dx < 0) 1 else -1
+                        if (next == 3 && simple) next += if (dx < 0) 1 else -1   // Night is hidden in Simple mode
                         if (next in 0..4) { selectTab(next); cancelTouch(ev); return true }
                     } else if (dx > 0) { goBack(); cancelTouch(ev); return true }
                 }
@@ -524,6 +541,7 @@ class MainActivity : Activity() {
         }
         val (a1, a2, a3) = tileRow("Voltage", "Current", "Input (DC)")
         tVolt = a1; tAmp = a2; tInput = a3
+        if (simple) left.getChildAt(left.childCount - 1).visibility = View.GONE
         val (b1, b2, b3) = tileRow("Battery", "Charger", "CPU")
         tBatt = b1; tChg = b2; tCpu = b3
 
@@ -597,6 +615,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }, lp().apply { topMargin = dp(4) })
         right.addView(cc)
+        if (simple) cc.visibility = View.GONE
 
         // health mini
         val hc = card()
@@ -637,6 +656,7 @@ class MainActivity : Activity() {
             prefs.keepScreenOn = it; applyScreenOn()
         }
         right.addView(qs)
+        if (simple) qs.visibility = View.GONE
         return col
     }
 
@@ -1110,7 +1130,7 @@ class MainActivity : Activity() {
         row("Android health status", h["androidHealth"] ?: "—")
         row("Technology", h["technology"]?.ifBlank { null } ?: "—")
         row("Protect battery (85%)", when (h["protect"]?.trim()) { "1" -> "On"; "0" -> "Off"; else -> "—" })
-        cols.add(d)
+        if (!simple) cols.add(d)
 
         if (Root.available != true && !counterCapacity(h).isNaN() && !counterPlausible(h)) {
             val warn = card()
@@ -1124,7 +1144,7 @@ class MainActivity : Activity() {
                     13f, Pal.MUTED
                 )
             )
-            cols.add(warn)
+            if (!simple) cols.add(warn)
         }
         val note = card()
         if (Root.available == true) note.addView(
@@ -1135,7 +1155,7 @@ class MainActivity : Activity() {
                 13f, Pal.MUTED
             )
         )
-        if (Root.available == true) cols.add(note)
+        if (Root.available == true && !simple) cols.add(note)
 
         val raw = card()
         cardTitle(raw, "Diagnostics")
@@ -1166,7 +1186,7 @@ class MainActivity : Activity() {
             }, lp().apply { topMargin = dp(8) })
         }
         raw.addView(out, lp().apply { topMargin = dp(10) })
-        cols.add(raw)
+        if (!simple) cols.add(raw)
         cols.add(trendCard(h, hist))
     }
 
@@ -1557,33 +1577,44 @@ class MainActivity : Activity() {
         su.addView(setupBox)
         refreshSetup()
         val missing = setupItems().count { !it.ok && !it.optional }
+        modeCard(col)
         group("Setup",
             sec("✅  Permissions & setup", if (missing == 0) "All set ✓" else "$missing need attention – tap to fix", su))
-        group("Charging & battery",
-            sec("⚡  Monitoring & battery", "Auto-start, refresh rate, current unit, design capacity", mon, bat),
-            sec("🔔  Alerts & notifications", "Temperature, target %, full, cable problems, weekly report", al, nt),
-            sec("🔌  Chargers & electricity cost", "Remember charger, currency, charger efficiency", ch, el),
-            sec("🔒  Charge control", if (Root.available == true) "Charge limit and more (root ✓)" else "Charge limit and more (needs root)", cc))
-        group("Display",
-            Triple("📶  Status bar text", "What it shows, icons, position", { selectTab(6) }),
-            sec("🫧  Floating overlay", "Watts bubble over other apps – on/off, look, test", ov),
-            sec("🧩  Widget & quick tile", "Widget look – style, background, shape, values · Quick Settings tile", wl, wt),
-            Triple("🎧  Headphones", "AirPods, Beats and other Bluetooth headphones", { selectTab(7) }),
-            sec("🎨  Appearance", "Theme, Material You colours", ap))
-        group("App",
-            sec("💾  Backup & data", "Backup, restore, reset drain stats", data),
-            sec("⬆  App updates", "Installed ${Updater.currentName(this)}", up),
-            sec("⚙  System", "Background running, notification settings, logs", sys, lg))
         val ma = card()
         cardTitle(ma, "More apps", "free, by the same developer")
         appsBox = vbox()
         ma.addView(appsBox)
         refreshApps(check = false)
-        val maSec = sec("📱  More apps", "Watch9, S5 Vacuum, Polperro 30L – info, install and update", ma)
+        val maSec = sec("📱  More apps", "Watch9, Vacuum, Polperro 30L – info, install and update", ma)
         // GitHub is asked only once the page is opened
-        group("About",
-            sec("❓  Help & troubleshooting", "Common problems, logs, installing, ADB commands", *helpCards()),
-            Triple(maSec.first, maSec.second, { maSec.third(); if (!appsChecked) refreshApps(check = false, silent = true) }))
+        val maRow = Triple(maSec.first, maSec.second, { maSec.third(); if (!appsChecked) refreshApps(check = false, silent = true) })
+        val help = sec("❓  Help & troubleshooting", "Common problems, logs, installing, ADB commands", *helpCards())
+        if (simple) {
+            group("Settings",
+                sec("🔔  Alerts & notifications", "Temperature, target %, full, cable problems, weekly report", al, nt),
+                sec("🧩  Widget & quick tile", "Widget look – style, background, shape, values · Quick Settings tile", wl, wt),
+                Triple("🎧  Headphones", "AirPods, Beats and other Bluetooth headphones", { selectTab(7) }),
+                sec("🎨  Appearance", "Theme, Material You colours", ap),
+                sec("⬆  App updates", "Installed ${Updater.currentName(this)}", up))
+            group("About", help, maRow)
+        } else {
+            group("Charging & battery",
+                sec("⚡  Monitoring & battery", "Auto-start, refresh rate, current unit, design capacity", mon, bat),
+                sec("🔔  Alerts & notifications", "Temperature, target %, full, cable problems, weekly report", al, nt),
+                sec("🔌  Chargers & electricity cost", "Remember charger, currency, charger efficiency", ch, el),
+                sec("🔒  Charge control", if (Root.available == true) "Charge limit and more (root ✓)" else "Charge limit and more (needs root)", cc))
+            group("Display",
+                Triple("📶  Status bar text", "What it shows, icons, position", { selectTab(6) }),
+                sec("🫧  Floating overlay", "Watts bubble over other apps – on/off, look, test", ov),
+                sec("🧩  Widget & quick tile", "Widget look – style, background, shape, values · Quick Settings tile", wl, wt),
+                Triple("🎧  Headphones", "AirPods, Beats and other Bluetooth headphones", { selectTab(7) }),
+                sec("🎨  Appearance", "Theme, Material You colours", ap))
+            group("App",
+                sec("💾  Backup & data", "Backup, restore, reset drain stats", data),
+                sec("⬆  App updates", "Installed ${Updater.currentName(this)}", up),
+                sec("⚙  System", "Background running, notification settings, logs", sys, lg))
+            group("About", help, maRow)
+        }
 
         // ---- this device ----
         val dv = card()
@@ -1601,7 +1632,7 @@ class MainActivity : Activity() {
                 ?.setPrimaryClip(android.content.ClipData.newPlainText("ChargeLog device info", txt))
             toast("Device info copied")
         }
-        col.addView(dv)
+        if (!simple) col.addView(dv)
 
         col.addView(text("ChargeLog ${appVersion()}", 11f, Pal.DIM).apply {
             gravity = Gravity.CENTER
@@ -1731,6 +1762,31 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("Not now", null)
             .show()
+    }
+
+    /** Simple / Advanced switch at the top of Settings. */
+    private fun modeCard(col: LinearLayout) {
+        val c = card()
+        val row = hbox().apply { gravity = Gravity.CENTER_VERTICAL }
+        val texts = vbox()
+        texts.addView(text(if (simple) "Simple mode" else "Advanced mode", 16f, Pal.TEXT, bold = true))
+        texts.addView(text(
+            if (simple) "Only the main screens and settings. Turn Advanced on for graphs, details, status bar text, overlay, charge control, logs and more."
+            else "Everything is shown. Turn it off for a simpler app – hidden settings keep working as they are.",
+            12f, Pal.DIM), lp().apply { topMargin = dp(2) })
+        row.addView(texts, lp(0, WRAP, 1f))
+        val sw = styledSwitch().apply { isChecked = !simple }
+        sw.setOnCheckedChangeListener { _, on ->
+            prefs.uiMode = if (on) 1 else 0
+            AppLog.i("App", "settings mode: ${if (on) "Advanced" else "Simple"}")
+            lastSection = null
+            col.post { rebuildUi(); selectTab(4) }
+        }
+        texts.setOnClickListener { sw.toggle() }
+        row.addView(text("Advanced", 13f, Pal.MUTED).apply { setPadding(dp(10), 0, dp(6), 0) })
+        row.addView(sw)
+        c.addView(row)
+        col.addView(c)
     }
 
     // ---- Help & troubleshooting (Settings → About) ----

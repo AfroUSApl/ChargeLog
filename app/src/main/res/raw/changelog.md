@@ -1,3 +1,9 @@
+## 3.15 (code 69)
+- 🟢 New Simple mode – switch at the top of Settings. Shows only what most people need: watts, battery %, time to full, temperatures, the current charge, history, health, AirPods, alerts, widget, theme and updates
+- Hidden in Simple mode: the graph, voltage / current tiles, quick settings, the Night tab, health details and diagnostics, and the advanced settings (monitoring, chargers & cost, charge control, status bar text, overlay, backup, system & logs, device info). Hidden settings keep working as they are
+- New installs start in Simple mode; if you're updating, nothing changes (Advanced)
+- More apps: S5 Vacuum is now called Vacuum
+
 ## 3.14 (code 68)
 - ❓ New Settings → About → Help & troubleshooting: answers to common problems (monitoring stops, wrong watts, health, AirPods, status bar text, root, updates, "App not installed", your data), each with a button to the right setting
 - 🪵 How to send logs and report a problem, in one place
