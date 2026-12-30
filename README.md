@@ -39,7 +39,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 | | |
 |---|---|
-| **Version** | 3.15.1 |
+| **Version** | 3.15.2 |
 | **Package** | `com.afrousapl.chargelab` |
 | **Size** | ~2.2 MB |
 | **Made for** | Galaxy Note 20 Ultra – SM-N9860 (One UI 5.1, rooted) · Galaxy Tab A9 – SM-X110 (One UI 8 / Android 16, no root) |
@@ -49,7 +49,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 ---
 
-## 🆕 Latest version: 3.15.1
+## 🆕 Latest version: 3.15.2
 - **🟢 Simple mode:** a switch at the top of Settings hides the detailed screens and settings. New installs start Simple – turn on **Advanced** for everything.
 - **❓ Help & troubleshooting:** Settings → About answers common problems, explains logs and reporting, and lists ADB commands you can copy.
 - **📱 More apps:** Settings → About lists my other free apps (Watch9, Vacuum, Polperro 30L) and installs or updates them.

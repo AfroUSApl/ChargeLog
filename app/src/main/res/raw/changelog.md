@@ -1,3 +1,6 @@
+## 3.15.2 (code 71)
+- More apps: Vacuum downloads its new file name (Vacuum.apk), with the old name as a fallback
+
 ## 3.15.1 (code 70)
 - More apps: Vacuum now comes from its renamed GitHub page (AfroUSApl/Vacuum)
 
