@@ -312,6 +312,10 @@ class Prefs(ctx: Context) {
         get() = sp.getLong("heartbeat", 0L)
         set(v) { sp.edit().putLong("heartbeat", v).apply() }
     /** random id for anonymous reports, so reports from one phone can be grouped (not linked to a person) */
+    var lastReportId: String
+        get() = sp.getString("lastReportId", "") ?: ""
+        set(v) = sp.edit().putString("lastReportId", v).apply()
+
     val reportId: String
         get() = sp.getString("reportId", null) ?: java.util.UUID.randomUUID().toString().take(8).also { sp.edit().putString("reportId", it).apply() }
     /** keep the diagnostic log (Settings → System → Logs) */

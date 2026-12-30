@@ -1,3 +1,6 @@
+## 3.16.1 (code 73)
+- 📮 Every anonymous report now gets its own report ID (e.g. 927A00FA). It's shown after sending with a Copy button, and under Send anonymous report – mention it when you describe a problem
+
 ## 3.16 (code 72)
 - Fixed: impossible battery health (e.g. 1399 %, 39 000 mAh on a 2800 mAh battery). Measured capacity now only counts charging until the battery first reads 100 % – hours kept plugged in at 100 % no longer count
 - Charges that give an impossible result (below 40 % or above 130 % of the design capacity) are left out of health, the capacity trend, the weekly report and Bedtime charging estimates

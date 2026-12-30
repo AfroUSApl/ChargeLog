@@ -39,7 +39,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 | | |
 |---|---|
-| **Version** | 3.16 |
+| **Version** | 3.16.1 |
 | **Package** | `com.afrousapl.chargelab` |
 | **Size** | ~2.2 MB |
 | **Made for** | Galaxy Note 20 Ultra – SM-N9860 (One UI 5.1, rooted) · Galaxy Tab A9 – SM-X110 (One UI 8 / Android 16, no root) |
@@ -49,7 +49,8 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 ---
 
-## 🆕 Latest version: 3.16
+## 🆕 Latest version: 3.16.1
+- **📮 Report ID:** each anonymous report gets its own ID to quote when you describe the problem.
 - **♥ More reliable health:** measured capacity ignores time spent plugged in at 100 % and leaves out impossible results.
 - **🟢 Simple mode:** a switch at the top of Settings hides the detailed screens and settings. New installs start Simple – turn on **Advanced** for everything.
 - **❓ Help & troubleshooting:** Settings → About answers common problems, explains logs and reporting, and lists ADB commands you can copy.
@@ -247,8 +248,7 @@ The toolchain is AGP 8.10.1, Kotlin 2.1.20 and Gradle 8.11.1, with compileSdk 36
 ## 🐞 Reporting a problem
 First look at **Settings → About → ❓ Help & troubleshooting** – it covers the most common problems and has ADB commands for things Android hides in menus.
 
-
-The easiest way: **Settings → System → Logs → Send anonymous report**. It sends the latest log lines and battery diagnostics straight to the developer – no account needed, and Bluetooth device names and your phone's name are removed first.
+The easiest way: **Settings → System → Logs → Send anonymous report**. It sends the latest log lines and battery diagnostics straight to the developer – no account needed, and Bluetooth device names and your phone's name are removed first. After sending you get a **report ID** (e.g. `927A00FA`) – mention it in your issue or message so the right report can be found.
 
 You can also open an **Issue** with your phone model, a screenshot and the output of **Health → Diagnostics → Show raw sysfs → Copy** (or **Logs → Share logs**).
 

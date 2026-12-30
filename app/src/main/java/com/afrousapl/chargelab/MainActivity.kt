@@ -1537,6 +1537,7 @@ class MainActivity : Activity() {
         lg.addView(button("View logs", filled = true) { showLogs() }, lp().apply { topMargin = dp(6) })
         lg.addView(button("Share logs") { shareLogs() }, lp().apply { topMargin = dp(8) })
         lg.addView(button("Send anonymous report") { confirmReport() }, lp().apply { topMargin = dp(8) })
+        lg.addView(reportIdLine())
         lg.addView(text("Sends the log and battery diagnostics to the developer. Bluetooth device names and your phone's name are removed. Nothing is sent unless you tap Send.", 12f, Pal.DIM), lp().apply { topMargin = dp(6) })
         lg.addView(button("Clear logs") {
             AppLog.clear(); AppLog.i("App", "log cleared"); toast("Logs cleared")
@@ -1678,7 +1679,7 @@ class MainActivity : Activity() {
     private val reportField = "entry.1443410561"
 
     /** Log + diagnostics with names removed: Bluetooth devices become "device 1, 2…", the phone's own name is left out. */
-    private fun anonymousReport(rawDump: String): String {
+    private fun anonymousReport(rawDump: String, rid: String): String {
         val names = LinkedHashSet<String>()
         try { names.addAll(Headsets.connectedNames) } catch (_: Exception) {}
         try {
@@ -1686,13 +1687,32 @@ class MainActivity : Activity() {
         } catch (_: Exception) {}
         try { Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)?.let { names.add(it) } } catch (_: Exception) {}
         val info = deviceInfo().filter { it.first != "Device" }
-        var body = "ChargeLog ${appVersion()} · report ${prefs.reportId}\n" +
+        var body = "ChargeLog ${appVersion()} · report ID $rid · phone ${prefs.reportId}\n" +
             info.joinToString("\n") { "${it.first}: ${it.second}" } + "\n\n--- log ---\n" +
             AppLog.read().lines().takeLast(300).joinToString("\n") +
             "\n\n--- battery diagnostics ---\n" + rawDump
         val keep = setOf(android.os.Build.MODEL, android.os.Build.DEVICE, android.os.Build.PRODUCT, android.os.Build.BRAND, android.os.Build.MANUFACTURER).map { it.lowercase() }
         names.filter { it.length >= 3 && it.lowercase() !in keep }.sortedByDescending { it.length }.forEachIndexed { i, n -> body = body.replace(n, "device ${i + 1}") }
         return body.take(45_000)   // a Google Sheet cell holds up to 50 000 characters
+    }
+
+    private val reportIdViews = ArrayList<TextView>()
+
+    /** "Last report: 927A00FA (tap to copy)" under the Send report buttons. */
+    private fun reportIdLine(): TextView = text("", 12f, Pal.DIM).apply {
+        setPadding(0, dp(6), 0, 0)
+        setOnClickListener { prefs.lastReportId.takeIf { it.isNotEmpty() }?.let { copy("Report ID", it) } }
+        reportIdViews.add(this)
+        refreshReportId()
+    }
+
+    private fun refreshReportId() {
+        val id = prefs.lastReportId
+        for (v in reportIdViews) {
+            if (!v.isAttachedToWindow && v.parent == null) continue
+            v.text = if (id.isEmpty()) "" else "Last report ID: $id  (tap to copy)"
+            v.visibility = if (id.isEmpty()) View.GONE else View.VISIBLE
+        }
     }
 
     private fun confirmReport() {
@@ -1708,7 +1728,9 @@ class MainActivity : Activity() {
         toast("Preparing report…")
         Thread {
             val dump = try { reader.rawDump() } catch (e: Exception) { "diagnostics failed: ${e.message}" }
-            val text = anonymousReport(dump)
+            // a new ID for every report, so it can be quoted (e.g. "my report 927A00FA")
+            val rid = String.format("%08X", java.security.SecureRandom().nextInt())
+            val text = anonymousReport(dump, rid)
             val ok = try {
                 val c = java.net.URL(reportUrl).openConnection() as java.net.HttpURLConnection
                 c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 15_000; c.readTimeout = 20_000
@@ -1718,8 +1740,18 @@ class MainActivity : Activity() {
                 c.disconnect()
                 code in 200..399
             } catch (e: Exception) { AppLog.w("Report", "send failed: ${e.message}"); false }
-            AppLog.i("Report", if (ok) "anonymous report sent (${text.length / 1024} KB)" else "anonymous report not sent")
-            runOnUiThread { toast(if (ok) "Report sent – thank you!" else "Couldn't send – check the internet connection") }
+            AppLog.i("Report", if (ok) "anonymous report $rid sent (${text.length / 1024} KB)" else "anonymous report $rid not sent")
+            runOnUiThread {
+                if (!ok) { toast("Couldn't send – check the internet connection"); return@runOnUiThread }
+                prefs.lastReportId = rid
+                refreshReportId()
+                android.app.AlertDialog.Builder(this)
+                    .setTitle("Report sent – thank you!")
+                    .setMessage("Report ID: $rid\n\nMention this ID when you describe the problem (e.g. on GitHub), so the right report can be found.")
+                    .setPositiveButton("Copy ID") { _, _ -> copy("Report ID", rid) }
+                    .setNegativeButton("Close", null)
+                    .show()
+            }
         }.start()
     }
 
@@ -1898,6 +1930,7 @@ class MainActivity : Activity() {
                 "Or tap Share logs and attach the file to a GitHub issue with your phone model and a screenshot.",
             13f, Pal.MUTED))
         c2.addView(button("Send anonymous report", filled = true) { confirmReport() }, lp().apply { topMargin = dp(10) })
+        c2.addView(reportIdLine())
         c2.addView(button("View logs") { showLogs() }, lp().apply { topMargin = dp(8) })
         c2.addView(button("Open an issue on GitHub") {
             try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/AfroUSApl/ChargeLog/issues"))) } catch (_: Exception) {}
