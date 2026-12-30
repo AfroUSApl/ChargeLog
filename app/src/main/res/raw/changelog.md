@@ -1,3 +1,6 @@
+## 3.15.1 (code 70)
+- More apps: Vacuum now comes from its renamed GitHub page (AfroUSApl/Vacuum)
+
 ## 3.15 (code 69)
 - 🟢 New Simple mode – switch at the top of Settings. Shows only what most people need: watts, battery %, time to full, temperatures, the current charge, history, health, AirPods, alerts, widget, theme and updates
 - Hidden in Simple mode: the graph, voltage / current tiles, quick settings, the Night tab, health details and diagnostics, and the advanced settings (monitoring, chargers & cost, charge control, status bar text, overlay, backup, system & logs, device info). Hidden settings keep working as they are

@@ -2029,12 +2029,21 @@ class MainActivity : Activity() {
                 val info = OtherApps.latest[a.pkg] ?: Updater.fetch(a.manifest, a.apk).also { OtherApps.latest[a.pkg] = it }
                 AppLog.i("Apps", "downloading ${a.name} ${info.name}")
                 var shown = -10
-                val f = Updater.download(this, info, OtherApps.file(this, a)) { done, total ->
+                val prog: (Long, Long) -> Unit = { done, total ->
                     val pct = if (total > 0) (done * 100 / total).toInt() else -1
                     if (pct >= shown + 10) {
                         shown = pct
                         runOnUiThread { appBusy[a.pkg] = "downloading $pct%…"; refreshApps(check = false) }
                     }
+                }
+                val f = try {
+                    Updater.download(this, info, OtherApps.file(this, a), prog)
+                } catch (e: Exception) {
+                    val alt = a.altApk ?: throw e
+                    if (e.message?.contains("HTTP 404") != true) throw e
+                    val altUrl = info.apkUrl.substringBeforeLast('/') + "/" + alt
+                    AppLog.i("Apps", "${a.name}: ${info.apkUrl.substringAfterLast('/')} not found, trying $alt")
+                    Updater.download(this, Updater.Info(info.code, info.name, altUrl, info.sha256, info.notes, info.size), OtherApps.file(this, a), prog)
                 }
                 runOnUiThread { appBusy[a.pkg] = "installing…"; refreshApps(check = false) }
                 OtherApps.install(this, a, f)
