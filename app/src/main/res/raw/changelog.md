@@ -1,3 +1,7 @@
+## 3.13.1 (code 67)
+- Fixed: More apps couldn't install small apps (S5 Vacuum, Polperro 30L) – "Downloaded file is too small". The checksum already proves the file is right
+- Tablets: settings pages with one card now use the full width
+
 ## 3.13 (code 66)
 - 📱 New Settings → About → More apps: my other free apps – Watch9 (smartwatch companion), S5 Vacuum (Roborock remote) and Polperro 30L (dehumidifier remote) – with a short description, the installed and latest version, and Install / Update / Open buttons. Downloads come from GitHub and are checked before Android installs them
 

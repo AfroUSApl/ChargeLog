@@ -11,8 +11,8 @@ android {
         applicationId "com.afrousapl.chargelab"
         minSdk 29
         targetSdk 36
-        versionCode 66
-        versionName "3.13"
+        versionCode 67
+        versionName "3.13.1"
     }
 
     // The release key is NOT in this repository. GitHub Actions decodes it from the

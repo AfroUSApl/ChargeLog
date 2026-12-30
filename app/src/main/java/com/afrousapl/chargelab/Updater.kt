@@ -180,7 +180,8 @@ object Updater {
             f.delete()
             throw Exception("Checksum mismatch – download corrupted")
         }
-        if (f.length() < 100_000) {
+        // with a checksum the file is known to be right, whatever its size (some apps are only ~70 KB)
+        if (info.sha256.isEmpty() && f.length() < 100_000) {
             f.delete()
             throw Exception("Downloaded file is too small – check the update address")
         }

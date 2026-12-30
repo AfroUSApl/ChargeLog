@@ -39,7 +39,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 | | |
 |---|---|
-| **Version** | 3.13 |
+| **Version** | 3.13.1 |
 | **Package** | `com.afrousapl.chargelab` |
 | **Size** | ~2.2 MB |
 | **Made for** | Galaxy Note 20 Ultra – SM-N9860 (One UI 5.1, rooted) · Galaxy Tab A9 – SM-X110 (One UI 8 / Android 16, no root) |
@@ -49,7 +49,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 ---
 
-## 🆕 Latest version: 3.13
+## 🆕 Latest version: 3.13.1
 - **📱 More apps:** Settings → About lists my other free apps (Watch9, S5 Vacuum, Polperro 30L) and installs or updates them.
 - **⬆ Updates without root:** a window shows that Android is installing, tries once more by itself if Android hangs, and offers Try again.
 - **✅ Permissions & setup:** one page in Settings shows every permission, whether it's allowed, and why it's needed.

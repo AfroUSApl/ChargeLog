@@ -2245,7 +2245,8 @@ class MainActivity : Activity() {
         lastSection = title to cards
         secTitle?.text = title.substringAfter("  ")
         body.removeAllViews()
-        val cols = split(body)
+        // one card → full width, also on tablets
+        val cols = if (cards.size > 1) split(body) else Split(body, null)
         for (c in cards) { (c.parent as? android.view.ViewGroup)?.removeView(c); cols.add(c) }
         selectTab(8)
         (pages.getOrNull(8) as? ScrollView)?.scrollTo(0, 0)
