@@ -1,3 +1,8 @@
+## 3.14 (code 68)
+- ❓ New Settings → About → Help & troubleshooting: answers to common problems (monitoring stops, wrong watts, health, AirPods, status bar text, root, updates, "App not installed", your data), each with a button to the right setting
+- 🪵 How to send logs and report a problem, in one place
+- 💻 ADB commands for advanced users – tap to copy: install, stop Android closing ChargeLog, background location, unlock the accessibility service, battery values, crash report
+
 ## 3.13.1 (code 67)
 - Fixed: More apps couldn't install small apps (S5 Vacuum, Polperro 30L) – "Downloaded file is too small". The checksum already proves the file is right
 - Tablets: settings pages with one card now use the full width

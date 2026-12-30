@@ -1581,7 +1581,9 @@ class MainActivity : Activity() {
         refreshApps(check = false)
         val maSec = sec("📱  More apps", "Watch9, S5 Vacuum, Polperro 30L – info, install and update", ma)
         // GitHub is asked only once the page is opened
-        group("About", Triple(maSec.first, maSec.second, { maSec.third(); if (!appsChecked) refreshApps(check = false, silent = true) }))
+        group("About",
+            sec("❓  Help & troubleshooting", "Common problems, logs, installing, ADB commands", *helpCards()),
+            Triple(maSec.first, maSec.second, { maSec.third(); if (!appsChecked) refreshApps(check = false, silent = true) }))
 
         // ---- this device ----
         val dv = card()
@@ -1729,6 +1731,154 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("Not now", null)
             .show()
+    }
+
+    // ---- Help & troubleshooting (Settings → About) ----
+    private class HelpItem(val q: String, val a: String, val cmds: List<String> = emptyList(), val actions: List<Pair<String, () -> Unit>> = emptyList())
+
+    private fun goSection(t: String) { sectionCards[t]?.let { openSection(t, it) } }
+
+    private fun openAppInfo() {
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
+        } catch (_: Exception) { toast("Open Android Settings → Apps → ChargeLog") }
+    }
+
+    private fun copy(label: String, t: String) {
+        getSystemService(android.content.ClipboardManager::class.java)
+            ?.setPrimaryClip(android.content.ClipData.newPlainText(label, t))
+        toast("Copied")
+    }
+
+    /** A tappable code line: monospace, copies itself. */
+    private fun codeLine(cmd: String): View = text(cmd, 12.5f, Pal.TEXT).apply {
+        typeface = android.graphics.Typeface.MONOSPACE
+        background = roundBg(Pal.TRACK, 8f, null)
+        setPadding(dp(10), dp(8), dp(10), dp(8))
+        setTextIsSelectable(false)
+        setOnClickListener { copy("ADB command", cmd) }
+    }
+
+    /** An expandable question with its answer, commands and buttons. */
+    private fun helpBlock(parent: LinearLayout, it: HelpItem) {
+        val head = hbox().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(10), 0, dp(10))
+            isClickable = true
+        }
+        val arrow = text("▸", 16f, Pal.DIM).apply { setPadding(0, 0, dp(10), 0) }
+        head.addView(arrow)
+        head.addView(text(it.q, 15f, Pal.TEXT), lp(0, WRAP, 1f))
+        val body = vbox().apply { visibility = View.GONE; setPadding(dp(22), 0, 0, dp(10)) }
+        body.addView(text(it.a, 13f, Pal.MUTED))
+        for (c in it.cmds) body.addView(codeLine(c), lp().apply { topMargin = dp(6) })
+        for ((label, act) in it.actions) body.addView(button(label) { act() }, lp().apply { topMargin = dp(8) })
+        head.setOnClickListener {
+            val open = body.visibility != View.VISIBLE
+            body.visibility = if (open) View.VISIBLE else View.GONE
+            arrow.text = if (open) "▾" else "▸"
+        }
+        parent.addView(head)
+        parent.addView(body)
+    }
+
+    private fun helpCards(): Array<View> {
+        val pkg = packageName
+        val setup = "✅  Permissions & setup"
+        val common = listOf(
+            HelpItem("Monitoring stops, or the notification stops updating",
+                "Android closed ChargeLog in the background. Open Permissions & setup and allow everything without a ✓ – most importantly Battery: Unrestricted.\n\n" +
+                    "Samsung: also check Settings → Battery → Background usage limits, and make sure ChargeLog isn't in Sleeping or Deep sleeping apps (add it to Never sleeping apps).\n\n" +
+                    "If the notification is stuck, check that the \"Live\" notification category of ChargeLog isn't turned off.",
+                actions = listOf("Open Permissions & setup" to { goSection(setup) }, "Open App info" to { openAppInfo() })),
+            HelpItem("Watts show 0.00, or amps look 1000× too big or too small",
+                "Phones report current in different units. Settings → Monitoring & battery → Current unit: try µA or mA instead of Auto.\n\n" +
+                    "If charging shows a minus sign, switch on Invert current sign there.\n\n" +
+                    "Still wrong? Send an anonymous report (below) while charging – it includes the raw battery values, so it can be fixed for your phone.",
+                actions = listOf("Open Monitoring & battery" to { goSection("⚡  Monitoring & battery") })),
+            HelpItem("Battery health says \"not reported\" or 100 %",
+                "Many phones don't tell apps the real health, or always say 100 %. ChargeLog measures it from your own charges: after about 30 % of charging in one go (for example 40 → 70 %), the Health tab shows the real capacity. Charge without heavy use for the most accurate result."),
+            HelpItem("AirPods battery doesn't show, or shows an old value",
+                "• Bluetooth must be on, and the AirPods near the phone. The case reports only while it's open.\n" +
+                    "• Allow Nearby devices and Location in Permissions & setup. Choose Location \"Allow all the time\" so it keeps updating in the background – ChargeLog never reads where you are.\n" +
+                    "• AirPods send their battery in 10 % steps; a faded value is older than 10 minutes.\n" +
+                    "• Other earbuds show one combined %, the same as Android's Bluetooth settings.",
+                actions = listOf("Open Permissions & setup" to { goSection(setup) })),
+            HelpItem("Status bar text, bubble or Smart placement don't work",
+                "Allow Display over other apps in Permissions & setup.\n\n" +
+                    "Smart placement uses an accessibility service. On Android 13+ Android greys it out for apps installed from an APK (\"Restricted setting\"). To unlock it: open App info → ⋮ (top right) → Allow restricted settings, then switch the service on. No ⋮ menu? Try once to switch the service on first, then the menu appears.",
+                cmds = listOf("adb shell appops set $pkg ACCESS_RESTRICTED_SETTINGS allow"),
+                actions = listOf("Open App info" to { openAppInfo() })),
+            HelpItem("Charge limit, Bedtime charging or extra details don't work",
+                "These need root (e.g. Magisk). The badge at the top right shows ROOT ✓ when ChargeLog has it. If you tapped Deny by mistake: Magisk → Superuser → switch ChargeLog on, then Health → Retry root access.\n\n" +
+                    "Without root ChargeLog still shows watts, amps, volts, temperature, sessions, history and measured health."),
+            HelpItem("An update hangs or fails",
+                "• Tap Try again in the install window. ChargeLog already retries once by itself.\n" +
+                    "• Play Protect may ask to scan – tap Install / Update anyway.\n" +
+                    "• Rooted with Magisk: if Google Play Store is ticked in Magisk's DenyList, its Play Protect window can crash and hold up installs. Untick it.\n" +
+                    "• Or download the APK from GitHub and open it – it installs over the old version and keeps your history.",
+                actions = listOf("Open App updates" to { goSection("⬆  App updates") }, "Open GitHub releases" to {
+                    try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/AfroUSApl/ChargeLog/releases/latest"))) } catch (_: Exception) {}
+                })),
+            HelpItem("\"App not installed\" when installing the APK",
+                "Usually a copy signed with a different key is already installed (a local build or another download). Back up first (Backup & data → Backup to Downloads), uninstall the old copy, install the new one and restore.\n\n" +
+                    "Also check: Install unknown apps is allowed for your browser or file manager, and the download finished (open it from the browser's Downloads).",
+                actions = listOf("Open Backup & data" to { goSection("💾  Backup & data") })),
+            HelpItem("Where is my data? What happens if I uninstall?",
+                "Everything stays on your phone in ChargeLog's private storage. Uninstalling deletes it, so make a backup first (Backup & data). CSV exports are in Download/ChargeLog and stay after uninstalling."),
+        )
+        val c1 = card()
+        cardTitle(c1, "Common problems", "tap a question")
+        for ((i, h) in common.withIndex()) { if (i > 0) divider(c1); helpBlock(c1, h) }
+
+        val c2 = card()
+        cardTitle(c2, "Logs & reporting a problem")
+        c2.addView(text(
+            "1. Settings → System → Logs: keep \"Keep a diagnostic log\" on.\n" +
+                "2. Make the problem happen again (for example plug in and wait a minute).\n" +
+                "3. Tap Send anonymous report. It sends the log and battery values – Bluetooth names and your phone's name are removed. Nothing is sent unless you tap Send.\n\n" +
+                "Or tap Share logs and attach the file to a GitHub issue with your phone model and a screenshot.",
+            13f, Pal.MUTED))
+        c2.addView(button("Send anonymous report", filled = true) { confirmReport() }, lp().apply { topMargin = dp(10) })
+        c2.addView(button("View logs") { showLogs() }, lp().apply { topMargin = dp(8) })
+        c2.addView(button("Open an issue on GitHub") {
+            try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/AfroUSApl/ChargeLog/issues"))) } catch (_: Exception) {}
+        }, lp().apply { topMargin = dp(8) })
+
+        val c3 = card()
+        cardTitle(c3, "ADB commands", "for advanced users")
+        c3.addView(text(
+            "ADB lets a computer fix things Android hides in menus. No root needed. Tap a command to copy it.\n\n" +
+                "Set up: Settings → About phone → Software information → tap Build number 7 times. Then Developer options → USB debugging on, connect the USB cable and allow the computer. " +
+                "Or use Wireless debugging (Android 11+): Developer options → Wireless debugging → Pair device with pairing code, then:",
+            13f, Pal.MUTED))
+        c3.addView(codeLine("adb pair IP:PORT"), lp().apply { topMargin = dp(6) })
+        c3.addView(codeLine("adb connect IP:PORT"), lp().apply { topMargin = dp(6) })
+        val adb = listOf(
+            HelpItem("Check that the phone is connected", "It should show your phone as \"device\". \"unauthorized\": allow the computer on the phone's screen.",
+                cmds = listOf("adb devices")),
+            HelpItem("Install or update ChargeLog from the computer", "Download ChargeLog.apk from GitHub to the computer first. -r keeps your data.",
+                cmds = listOf("adb install -r ChargeLog.apk")),
+            HelpItem("Stop Android closing ChargeLog", "Same as Battery: Unrestricted, plus allows running in the background.",
+                cmds = listOf("adb shell dumpsys deviceidle whitelist +$pkg", "adb shell cmd appops set $pkg RUN_ANY_IN_BACKGROUND allow")),
+            HelpItem("Allow AirPods updates in the background", "Same as Location \"Allow all the time\". Location itself must be allowed first.",
+                cmds = listOf("adb shell pm grant $pkg android.permission.ACCESS_FINE_LOCATION",
+                    "adb shell pm grant $pkg android.permission.ACCESS_BACKGROUND_LOCATION",
+                    "adb shell pm grant $pkg android.permission.BLUETOOTH_SCAN",
+                    "adb shell pm grant $pkg android.permission.BLUETOOTH_CONNECT")),
+            HelpItem("Unlock the Smart placement accessibility service", "For \"Restricted setting\" on Android 13+.",
+                cmds = listOf("adb shell appops set $pkg ACCESS_RESTRICTED_SETTINGS allow")),
+            HelpItem("Allow notifications", "Android 13+.",
+                cmds = listOf("adb shell pm grant $pkg android.permission.POST_NOTIFICATIONS")),
+            HelpItem("See what Android reports about the battery", "Useful to compare with ChargeLog. current_now is in µA on most phones, mA on some.",
+                cmds = listOf("adb shell dumpsys battery", "adb shell cat /sys/class/power_supply/battery/current_now", "adb shell cat /sys/class/power_supply/battery/voltage_now")),
+            HelpItem("Save a crash report", "If ChargeLog closes by itself. Attach crash.txt to a GitHub issue.",
+                cmds = listOf("adb logcat -d -b crash > crash.txt")),
+            HelpItem("Restart ChargeLog completely", "Closes it; open it again from the launcher.",
+                cmds = listOf("adb shell am force-stop $pkg")),
+        )
+        for (h in adb) { divider(c3); helpBlock(c3, h) }
+        return arrayOf(c1, c2, c3)
     }
 
     // ---- More apps (Settings → About) ----

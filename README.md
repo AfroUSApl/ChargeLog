@@ -39,7 +39,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 | | |
 |---|---|
-| **Version** | 3.13.1 |
+| **Version** | 3.14 |
 | **Package** | `com.afrousapl.chargelab` |
 | **Size** | ~2.2 MB |
 | **Made for** | Galaxy Note 20 Ultra – SM-N9860 (One UI 5.1, rooted) · Galaxy Tab A9 – SM-X110 (One UI 8 / Android 16, no root) |
@@ -49,7 +49,8 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 ---
 
-## 🆕 Latest version: 3.13.1
+## 🆕 Latest version: 3.14
+- **❓ Help & troubleshooting:** Settings → About answers common problems, explains logs and reporting, and lists ADB commands you can copy.
 - **📱 More apps:** Settings → About lists my other free apps (Watch9, S5 Vacuum, Polperro 30L) and installs or updates them.
 - **⬆ Updates without root:** a window shows that Android is installing, tries once more by itself if Android hangs, and offers Try again.
 - **✅ Permissions & setup:** one page in Settings shows every permission, whether it's allowed, and why it's needed.
@@ -102,6 +103,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 - **Settings menu** with a page per topic, **swipe** between tabs, AMOLED dark / light / Material You themes
 - **Permissions & setup** page · **This device** card (model, Android / One UI, chipset, battery, root)
 - **Logs**, **anonymous reports** and **in-app updates** from GitHub
+- **Help & troubleshooting** page with ADB commands
 - **More apps:** install or update my other apps – Watch9, S5 Vacuum, Polperro 30L
 
 ---
@@ -240,6 +242,8 @@ The toolchain is AGP 8.10.1, Kotlin 2.1.20 and Gradle 8.11.1, with compileSdk 36
 - Per-app battery drain
 
 ## 🐞 Reporting a problem
+First look at **Settings → About → ❓ Help & troubleshooting** – it covers the most common problems and has ADB commands for things Android hides in menus.
+
 
 The easiest way: **Settings → System → Logs → Send anonymous report**. It sends the latest log lines and battery diagnostics straight to the developer – no account needed, and Bluetooth device names and your phone's name are removed first.
 
