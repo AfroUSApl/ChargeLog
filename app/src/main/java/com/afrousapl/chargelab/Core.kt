@@ -312,6 +312,11 @@ class Prefs(ctx: Context) {
         get() = sp.getLong("heartbeat", 0L)
         set(v) { sp.edit().putLong("heartbeat", v).apply() }
     /** random id for anonymous reports, so reports from one phone can be grouped (not linked to a person) */
+    /** When the battery was replaced (start of that day, ms) – charges before it don't count for health. 0 = never. */
+    var battReplaced: Long
+        get() = sp.getLong("battReplaced", 0L)
+        set(v) = sp.edit().putLong("battReplaced", v).apply()
+
     var lastReportId: String
         get() = sp.getString("lastReportId", "") ?: ""
         set(v) = sp.edit().putString("lastReportId", v).apply()

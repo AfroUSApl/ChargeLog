@@ -373,7 +373,7 @@ object Report {
         if (temps.isNotEmpty()) sb.append("Temperature: max ${fmt(temps.max(), 1)} °C · avg max ${fmt(temps.average(), 1)} °C\n")
         History.chargerStats(week).firstOrNull()?.let { sb.append("Fastest charger: ${it.name} (${fmt(it.avgW, 1)} W avg)\n") }
         val design = (if (prefs.designMah > 0) prefs.designMah else modelDesignMah()).toDouble().takeIf { it > 0 } ?: Double.NaN
-        val caps = week.map { Capacity.of(it, design) }.filter { !it.isNaN() }
+        val caps = week.filter { it.start >= prefs.battReplaced }.map { Capacity.of(it, design) }.filter { !it.isNaN() }
         if (caps.isNotEmpty()) sb.append("Measured capacity: ≈ ${fmtInt(caps.average())} mAh\n")
         if (Drain.active && !Drain.avgMa.isNaN()) sb.append("Current drain: ${fmt(Drain.avgMa, 0)} mA average")
         return sb.toString().trim()

@@ -1,3 +1,6 @@
+## 3.17 (code 74)
+- 🔋 New "I replaced the battery" button in Health → Capacity trend: choose today or any date. From then on health, the capacity trend, the weekly report and Bedtime charging count only charges with the new battery – older charges stay in History. Change or remove the date any time
+
 ## 3.16.1 (code 73)
 - 📮 Every anonymous report now gets its own report ID (e.g. 927A00FA). It's shown after sending with a Copy button, and under Send anonymous report – mention it when you describe a problem
 

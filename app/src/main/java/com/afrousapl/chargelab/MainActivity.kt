@@ -1037,7 +1037,7 @@ class MainActivity : Activity() {
         val all = ArrayList<Session>()
         Monitor.session?.let { all.add(it) }
         all.addAll(hist)
-        val r = Capacity.measure(all, designMah(health))
+        val r = Capacity.measure(all, designMah(health), prefs.battReplaced)
         return Measured(r.mah, r.gained, r.sessions, r.fixedCurrent)
     }
 
@@ -1062,7 +1062,8 @@ class MainActivity : Activity() {
         val design = designMah(h)
         val m = measured(historyCache)
         if (m.ready && !design.isNaN()) {
-            return Pair(m.mah / design * 100, "measured from ${m.sessions} charges (${m.gained}% total)")
+            return Pair(m.mah / design * 100, "measured from ${m.sessions} charges (${m.gained}% total)" +
+                if (prefs.battReplaced > 0) " since the new battery" else "")
         }
         if (counterPlausible(h)) {
             return Pair(counterCapacity(h) / design * 100, "system charge counter (estimate)")
@@ -1887,7 +1888,8 @@ class MainActivity : Activity() {
                     "Still wrong? Send an anonymous report (below) while charging – it includes the raw battery values, so it can be fixed for your phone.",
                 actions = listOf("Open Monitoring & battery" to { goSection("⚡  Monitoring & battery") })),
             HelpItem("Battery health says \"not reported\" or 100 %",
-                "Many phones don't tell apps the real health, or always say 100 %. ChargeLog measures it from your own charges: after about 30 % of charging in one go (for example 40 → 70 %), the Health tab shows the real capacity. Charge without heavy use for the most accurate result."),
+                "Many phones don't tell apps the real health, or always say 100 %. ChargeLog measures it from your own charges: after about 30 % of charging in one go (for example 40 → 70 %), the Health tab shows the real capacity. Charge without heavy use for the most accurate result.\n\n" +
+                    "Replaced the battery? Tap \"I replaced the battery\" under Capacity trend in Health, so only charges with the new battery count."),
             HelpItem("AirPods battery doesn't show, or shows an old value",
                 "• Bluetooth must be on, and the AirPods near the phone. The case reports only while it's open.\n" +
                     "• Allow Nearby devices and Location in Permissions & setup. Choose Location \"Allow all the time\" so it keeps updating in the background – ChargeLog never reads where you are.\n" +
@@ -3480,16 +3482,79 @@ class MainActivity : Activity() {
     private fun trendCard(h: Map<String, String>, hist: List<Session>): View {
         val c = card()
         val design = designMah(h)
-        val asocLog = prefs.asocLog()
+        val since = prefs.battReplaced
+        val asocLog = prefs.asocLog().filter { it.first >= since }
         val useRoot = asocLog.size >= 2 && !design.isNaN()
         cardTitle(c, "Capacity trend", if (useRoot) "fuel gauge, daily" else "measured per charge")
         val tv = TrendView(this)
         tv.design = design
         tv.points = if (useRoot) asocLog.map { Pair(it.first, design * it.second / 100.0) }
-        else hist.sortedBy { it.start }
+        else hist.filter { it.start >= since }.sortedBy { it.start }
             .map { Pair(it.start, Capacity.of(it, design)) }.filter { !it.second.isNaN() }
         c.addView(tv, lp(MATCH, dp(170)))
+        // ---- battery replaced ----
+        val df = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
+        if (since > 0) {
+            val days = ((System.currentTimeMillis() - since) / 86_400_000L).coerceAtLeast(0)
+            c.addView(text(
+                "🔋 New battery since ${df.format(Date(since))} ($days ${if (days == 1L) "day" else "days"}). Health and this trend count only charges from that day; older charges stay in History.",
+                12.5f, Pal.MUTED), lp().apply { topMargin = dp(8) })
+        }
+        c.addView(button(if (since > 0) "Change battery replacement date" else "🔋 I replaced the battery") { battReplacedDialog() },
+            lp().apply { topMargin = dp(8) })
         return c
+    }
+
+    /** Ask when the battery was replaced: today, a chosen date, or remove the mark. */
+    private fun battReplacedDialog() {
+        val items = ArrayList<String>()
+        items.add("Today")
+        items.add("Choose a date…")
+        if (prefs.battReplaced > 0) items.add("Remove – I didn't replace it")
+        android.app.AlertDialog.Builder(this)
+            .setTitle("When was the battery replaced?")
+            .setItems(items.toTypedArray()) { _, which ->
+                when (which) {
+                    0 -> setBattReplaced(System.currentTimeMillis())
+                    1 -> {
+                        val cal = java.util.Calendar.getInstance()
+                        if (prefs.battReplaced > 0) cal.timeInMillis = prefs.battReplaced
+                        val dp = android.app.DatePickerDialog(this, { _, y, m, d ->
+                            val c2 = java.util.Calendar.getInstance(); c2.set(y, m, d)
+                            setBattReplaced(c2.timeInMillis)
+                        }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH))
+                        dp.datePicker.maxDate = System.currentTimeMillis()
+                        dp.show()
+                    }
+                    else -> {
+                        prefs.battReplaced = 0L
+                        AppLog.i("Health", "battery replacement mark removed")
+                        toast("Removed – all charges count again")
+                        rebuildUi(); selectTab(2)
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun setBattReplaced(t: Long) {
+        val c = java.util.Calendar.getInstance()
+        c.timeInMillis = t
+        c.set(java.util.Calendar.HOUR_OF_DAY, 0); c.set(java.util.Calendar.MINUTE, 0)
+        c.set(java.util.Calendar.SECOND, 0); c.set(java.util.Calendar.MILLISECOND, 0)
+        prefs.battReplaced = c.timeInMillis
+        val d = SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(c.timeInMillis))
+        AppLog.i("Health", "battery replaced on $d – health counts charges from then")
+        android.app.AlertDialog.Builder(this)
+            .setTitle("New battery from $d")
+            .setMessage("Health and the capacity trend now count only charges from $d.\n\n" +
+                "Tip: for the first readings, use the battery down to about 10 % and charge to 100 % in one go, once or twice. " +
+                "That also lets Android's own battery gauge learn the new battery.\n\n" +
+                "If the new battery has a different capacity, set it in Settings → Monitoring & battery → Design capacity.")
+            .setPositiveButton("OK", null)
+            .show()
+        rebuildUi(); selectTab(2)
     }
 
     @Deprecated("Activity result API")

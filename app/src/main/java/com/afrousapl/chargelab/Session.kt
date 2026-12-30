@@ -313,9 +313,9 @@ object Capacity {
     class Result(val mah: Double, val gained: Int, val sessions: Int, val fixedCurrent: Boolean)
 
     /** Combined estimate from the latest charges (at least 10 % each). */
-    fun measure(list: List<Session>, design: Double): Result {
+    fun measure(list: List<Session>, design: Double, since: Long = 0L): Result {
         var mah = 0.0; var gained = 0; var n = 0; var fixed = 0; var seen = 0
-        for (s in list.take(20)) {
+        for (s in list.filter { it.start >= since }.take(20)) {
             if (s.gained < 10) continue
             seen++
             if (s.fixedCurrent) { fixed++; continue }

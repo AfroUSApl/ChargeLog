@@ -97,7 +97,7 @@ class MonitorService : Service() {
                 Insights.learn(h)
                 // capacity for overnight time estimates: measured from charges, else design
                 val design = (if (prefs.designMah > 0) prefs.designMah else modelDesignMah().takeIf { it > 0 } ?: 4500).toDouble()
-                val r = Capacity.measure(h, design)
+                val r = Capacity.measure(h, design, prefs.battReplaced)
                 ChargeControl.capacityMeasured = r.gained >= 30 && !r.mah.isNaN()
                 ChargeControl.capacityMah = if (ChargeControl.capacityMeasured) r.mah else design
             } catch (_: Exception) {
