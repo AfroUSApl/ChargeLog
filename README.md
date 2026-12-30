@@ -39,7 +39,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 | | |
 |---|---|
-| **Version** | 3.10.1 |
+| **Version** | 3.11 |
 | **Package** | `com.afrousapl.chargelab` |
 | **Size** | ~2.2 MB |
 | **Made for** | Galaxy Note 20 Ultra – SM-N9860 (One UI 5.1, rooted) · Galaxy Tab A9 – SM-X110 (One UI 8 / Android 16, no root) |
@@ -49,7 +49,8 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 ---
 
-## 🆕 Latest version: 3.10.1
+## 🆕 Latest version: 3.11
+- **✅ Permissions & setup:** one page in Settings shows every permission, whether it's allowed, and why it's needed.
 - **📊 Optional usage stats** (asked once, off unless you tap Yes): app version, Android version and phone model, sent once after installing and after each update – nothing else. See [Privacy](#-privacy).
 - **📮 Anonymous reports:** found a problem? Settings → System → Logs → Send anonymous report.
 - **🪵 Logs** (Settings → System): share a diagnostic log when reporting a problem.
@@ -252,6 +253,8 @@ ChargeLog has no ads, no accounts and no tracking. Only these ever leave your ph
 | **📮 Anonymous report** | Only when you tap **Send anonymous report** | Latest log lines and battery diagnostics, with Bluetooth device names and your phone's name removed |
 
 The usage-stats question reads: *"Help count ChargeLog users? Sends app version, Android version and phone model once after installing and once after each update – nothing else."* Change your answer any time in **Settings → System → Logs → Count me in usage stats**. The diagnostic log itself stays on your phone unless you share or send it.
+
+**Location permission** is asked only if you use AirPods / Beats battery: Android lets apps hear Bluetooth broadcasts (like the AirPods' battery) only with Location allowed – "all the time" for updates in the background. ChargeLog never reads or stores your location. Every permission and its reason is listed in **Settings → Permissions & setup**.
 
 ---
 

@@ -163,6 +163,7 @@ class MainActivity : Activity() {
         super.onResume()
         Monitor.addListener(listener)
         refreshChannelSwitches()
+        refreshSetup()
         applyScreenOn()
         // headphones were turned on in an older version → ask for anything still missing
         if (prefs.apOn && !askedApPerm && ((prefs.apApple && !AirPods.hasPermission(this)) || !Headsets.hasPermission(this))) {
@@ -1548,6 +1549,15 @@ class MainActivity : Activity() {
             sectionCards[t] = cards.toList()
             return Triple(t, sub, { openSection(t, cards.toList()) })
         }
+        // ---- permissions & setup: every permission in one place, with why it's needed ----
+        val su = card()
+        cardTitle(su, "Permissions & setup", "what ChargeLog needs, and why")
+        setupBox = vbox()
+        su.addView(setupBox)
+        refreshSetup()
+        val missing = setupItems().count { !it.ok && !it.optional }
+        group("Setup",
+            sec("✅  Permissions & setup", if (missing == 0) "All set ✓" else "$missing need attention – tap to fix", su))
         group("Charging & battery",
             sec("⚡  Monitoring & battery", "Auto-start, refresh rate, current unit, design capacity", mon, bat),
             sec("🔔  Alerts & notifications", "Temperature, target %, full, cable problems, weekly report", al, nt),
@@ -1710,6 +1720,69 @@ class MainActivity : Activity() {
             }
             .setNegativeButton("Not now", null)
             .show()
+    }
+
+    private class SetupItem(val title: String, val why: String, val ok: Boolean, val optional: Boolean, val fix: (() -> Unit)?)
+
+    private var setupBox: LinearLayout? = null
+
+    private fun granted(p: String) = checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    /** Only the permissions the features you use need. */
+    private fun setupItems(): List<SetupItem> {
+        val out = ArrayList<SetupItem>()
+        val nm = getSystemService(android.app.NotificationManager::class.java)
+        out.add(SetupItem("Notifications", "Live readings and alerts. Android also needs a notification to keep monitoring in the background.",
+            nm?.areNotificationsEnabled() == true, false) {
+            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+        })
+        val unrestricted = try { getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(packageName) } catch (_: Exception) { false }
+        out.add(SetupItem("Battery: Unrestricted", "Stops Android from closing ChargeLog in the background, so no charge or reading is missed.", unrestricted, false) {
+            try { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) }
+            catch (_: Exception) { try { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) {} }
+        })
+        if (prefs.overlay || prefs.sbOn) out.add(SetupItem("Display over other apps", "Needed for the floating bubble and the status bar text.",
+            Settings.canDrawOverlays(this), false) {
+            try { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) } catch (_: Exception) {}
+        })
+        if (prefs.sbOn && prefs.sbSmart) out.add(SetupItem("Smart placement (accessibility)", "Optional – lets the status bar text move aside from icons. It only reads where the status bar's icons are, never what other apps show.",
+            StatusBarScout.running, true) {
+            try { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) } catch (_: Exception) {}
+        })
+        if (prefs.apOn) {
+            out.add(SetupItem("Nearby devices", "Finds your headphones and reads their battery.",
+                granted(Manifest.permission.BLUETOOTH_CONNECT) && granted(Manifest.permission.BLUETOOTH_SCAN), false) { requestAirPodsPermission() })
+            if (prefs.apApple) {
+                out.add(SetupItem("Location", "Android only lets apps hear Bluetooth broadcasts – like the AirPods' battery – with Location allowed. ChargeLog never reads or stores where you are.",
+                    AirPods.hasLocation(this), false) { requestAirPodsPermission() })
+                out.add(SetupItem("Location: Allow all the time", "So AirPods keep updating while ChargeLog is in the background (screen off, other apps). Still never used for your location.",
+                    AirPods.hasBackgroundLocation(this), false) { allowBackgroundLocation() })
+            }
+        }
+        out.add(SetupItem("Install updates", "Lets ChargeLog install its own updates from GitHub.", packageManager.canRequestPackageInstalls(), true) {
+            try { startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) } catch (_: Exception) {}
+        })
+        out.add(SetupItem("Root", "Optional – charge limit, Smart overnight charging and extra battery details. Grant it in Magisk (or your root app) when asked.",
+            Root.available == true, true, null))
+        return out
+    }
+
+    /** Redraws the setup list (also when coming back from Android's settings). */
+    private fun refreshSetup() {
+        val box = setupBox ?: return
+        box.removeAllViews()
+        for ((i, it) in setupItems().withIndex()) {
+            if (i > 0) divider(box)
+            val row = hbox().apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(10), 0, dp(10)) }
+            val texts = vbox()
+            texts.addView(text(it.title + if (it.optional) "  · optional" else "", 15f, Pal.TEXT))
+            texts.addView(text(it.why, 12f, Pal.DIM))
+            row.addView(texts, lp(0, WRAP, 1f))
+            if (it.ok) row.addView(text("✓", 22f, Pal.GREEN, bold = true).apply { setPadding(dp(12), 0, dp(4), 0) })
+            else if (it.fix != null) row.addView(button("Allow") { it.fix.invoke() }, lp(WRAP, WRAP).apply { leftMargin = dp(10) })
+            else row.addView(text("—", 18f, Pal.DIM).apply { setPadding(dp(12), 0, dp(4), 0) })
+            box.addView(row)
+        }
     }
 
     private fun sysProp(key: String): String = try {

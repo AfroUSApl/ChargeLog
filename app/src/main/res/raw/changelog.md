@@ -1,3 +1,6 @@
+## 3.11 (code 64)
+- ✅ New Settings → Permissions & setup: every permission ChargeLog uses in one list – ✓ when allowed, an Allow button when not, and a plain explanation of why it's needed (e.g. Location is only how Android lets apps hear the AirPods' battery – your location is never read)
+
 ## 3.10.1 (code 63)
 - Fixed: "Allow all the time" was missing from ChargeLog's Location options, so AirPods could only update while the app was open. Tap "Allow AirPods updates in the background" (or the AirPods card) and choose it
 
