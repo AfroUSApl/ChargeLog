@@ -55,7 +55,52 @@ class Session(val start: Long, val startPct: Int) {
 
     /** Estimated full capacity from this session (needs >= 30 % gained). */
     val estCapacity: Double
-        get() = if (gained >= 30) mAh / (gained / 100.0) else Double.NaN
+        get() = if (capGained >= 30 && !fixedCurrent) capMah / (capGained / 100.0) else Double.NaN
+
+    // ---- charge used for measuring capacity ----
+    private var capKey = -1
+    private var capMahC = 0.0
+    private var capGainC = 0
+    private var fixedC = false
+
+    /** mAh counted from plug-in until the battery first reads 100 % – hours kept at 100 % don't count
+     *  (some phones keep reporting a charging current there). */
+    val capMah: Double get() { cap(); return capMahC }
+    /** % gained in that same stretch. */
+    val capGained: Int get() { cap(); return capGainC }
+    /** The phone reported the same current all the time – it can't be used to measure anything. */
+    val fixedCurrent: Boolean get() { cap(); return fixedC }
+
+    private fun cap() {
+        if (capKey == pts.size) return
+        capKey = pts.size
+        if (pts.size < 2) {
+            // nothing saved point by point: use the totals
+            capMahC = mAh; capGainC = gained; fixedC = false
+            return
+        }
+        var m = 0.0
+        var topPct = startPct
+        val counts = HashMap<Int, Int>()
+        var n = 0
+        for (i in 1 until pts.size) {
+            val a = pts[i - 1]; val b = pts[i]
+            if (a.pct >= 100) break
+            val dtH = (b.t - a.t) / 3_600_000.0
+            if (dtH <= 0 || dtH > 5.0 / 60) continue          // gaps over 5 min (service stopped)
+            val amp = a.a
+            if (amp.isNaN() || amp <= 0f) continue
+            m += amp * 1000.0 * dtH
+            if (b.pct > topPct) topPct = b.pct
+            val key = Math.round(amp * 1000f)
+            counts[key] = (counts[key] ?: 0) + 1
+            n++
+        }
+        capMahC = m
+        capGainC = topPct - startPct
+        // a real current changes by at least a few mA from reading to reading
+        fixedC = n >= 30 && (counts.values.maxOrNull() ?: 0) >= n * 0.9
+    }
 
     fun add(s: Sample) {
         if (lastT > 0) {
@@ -252,4 +297,31 @@ object History {
     }
 
     private fun c(f: Float): String = if (f.isNaN()) "" else String.format(Locale.US, "%.3f", f)
+}
+
+
+/** Battery capacity measured from charges, with readings that can't be right left out. */
+object Capacity {
+    /** Full capacity from one charge, or NaN if it can't be used. */
+    fun of(s: Session, design: Double, minGain: Int = 20): Double {
+        if (s.fixedCurrent || s.capGained < minGain || s.capMah <= 0) return Double.NaN
+        val est = s.capMah / (s.capGained / 100.0)
+        if (!design.isNaN() && design > 0 && (est < design * 0.4 || est > design * 1.3)) return Double.NaN
+        return est
+    }
+
+    class Result(val mah: Double, val gained: Int, val sessions: Int, val fixedCurrent: Boolean)
+
+    /** Combined estimate from the latest charges (at least 10 % each). */
+    fun measure(list: List<Session>, design: Double): Result {
+        var mah = 0.0; var gained = 0; var n = 0; var fixed = 0; var seen = 0
+        for (s in list.take(20)) {
+            if (s.gained < 10) continue
+            seen++
+            if (s.fixedCurrent) { fixed++; continue }
+            if (of(s, design, 10).isNaN()) continue
+            mah += s.capMah; gained += s.capGained; n++
+        }
+        return Result(if (gained > 0) mah / gained * 100.0 else Double.NaN, gained, n, seen > 0 && fixed * 2 > seen)
+    }
 }

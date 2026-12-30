@@ -1,3 +1,9 @@
+## 3.16 (code 72)
+- Fixed: impossible battery health (e.g. 1399 %, 39 000 mAh on a 2800 mAh battery). Measured capacity now only counts charging until the battery first reads 100 % – hours kept plugged in at 100 % no longer count
+- Charges that give an impossible result (below 40 % or above 130 % of the design capacity) are left out of health, the capacity trend, the weekly report and Bedtime charging estimates
+- Phones that report the same current all the time (e.g. some older kernels) are recognised: Health explains that capacity can't be measured instead of showing a wrong number
+- Your saved charges are re-checked automatically – no reset needed
+
 ## 3.15.2 (code 71)
 - More apps: Vacuum downloads its new file name (Vacuum.apk), with the old name as a fallback
 

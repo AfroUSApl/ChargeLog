@@ -96,11 +96,10 @@ class MonitorService : Service() {
                 ChargeControl.learn(h, prefs.nightHold)
                 Insights.learn(h)
                 // capacity for overnight time estimates: measured from charges, else design
-                val use = h.filter { it.gained >= 10 && it.mAh > 0 }.take(20)
-                val g = use.sumOf { it.gained }
-                ChargeControl.capacityMeasured = g >= 30
-                ChargeControl.capacityMah = if (g >= 30) use.sumOf { it.mAh } / g * 100.0
-                else (if (prefs.designMah > 0) prefs.designMah else modelDesignMah().takeIf { it > 0 } ?: 4500).toDouble()
+                val design = (if (prefs.designMah > 0) prefs.designMah else modelDesignMah().takeIf { it > 0 } ?: 4500).toDouble()
+                val r = Capacity.measure(h, design)
+                ChargeControl.capacityMeasured = r.gained >= 30 && !r.mah.isNaN()
+                ChargeControl.capacityMah = if (ChargeControl.capacityMeasured) r.mah else design
             } catch (_: Exception) {
             }
         }

@@ -913,9 +913,15 @@ class MainActivity : Activity() {
                 text("≈ ${fmt(kwh, 3)} kWh from the wall · ${Cost.money(kwh, prefs)}", 12f, Pal.DIM),
                 lp().apply { topMargin = dp(6) }
             )
-            if (!s.estCapacity.isNaN()) {
+            val est = Capacity.of(s, designMah(health), 30)
+            if (!est.isNaN()) {
                 c.addView(
-                    text("Estimated full capacity from this charge ≈ ${fmtInt(s.estCapacity)} mAh", 12f, Pal.DIM),
+                    text("Estimated full capacity from this charge ≈ ${fmtInt(est)} mAh", 12f, Pal.DIM),
+                    lp().apply { topMargin = dp(6) }
+                )
+            } else if (s.fixedCurrent) {
+                c.addView(
+                    text("The phone reported the same current all the time, so mAh and energy are only rough here", 12f, Pal.DIM),
                     lp().apply { topMargin = dp(6) }
                 )
             }
@@ -1023,7 +1029,7 @@ class MainActivity : Activity() {
         h["battery_cycle"]?.ifBlank { null } ?: h["androidCycles"] ?: "—"
 
     /** Capacity measured by integrating current over saved + live sessions (each ≥ 10 % gained). */
-    class Measured(val mah: Double, val gained: Int, val sessions: Int) {
+    class Measured(val mah: Double, val gained: Int, val sessions: Int, val fixedCurrent: Boolean = false) {
         val ready: Boolean get() = gained >= 30 && !mah.isNaN()
     }
 
@@ -1031,14 +1037,8 @@ class MainActivity : Activity() {
         val all = ArrayList<Session>()
         Monitor.session?.let { all.add(it) }
         all.addAll(hist)
-        var mah = 0.0
-        var gained = 0
-        var n = 0
-        for (s in all.take(20)) {
-            if (s.gained < 10 || s.mAh <= 0) continue
-            mah += s.mAh; gained += s.gained; n++
-        }
-        return Measured(if (gained > 0) mah / gained * 100.0 else Double.NaN, gained, n)
+        val r = Capacity.measure(all, designMah(health))
+        return Measured(r.mah, r.gained, r.sessions, r.fixedCurrent)
     }
 
     /** Is the system charge-counter estimate believable for this battery? */
@@ -1067,6 +1067,8 @@ class MainActivity : Activity() {
         if (counterPlausible(h)) {
             return Pair(counterCapacity(h) / design * 100, "system charge counter (estimate)")
         }
+        if (m.fixedCurrent && !m.ready)
+            return Pair(Double.NaN, "can't be measured – this phone reports the same current all the time")
         val need = if (m.gained > 0) " – ${m.gained}% of 30% collected" else ""
         return Pair(Double.NaN, "measuring… charge from below 40% to 100% once$need")
     }
@@ -3451,8 +3453,8 @@ class MainActivity : Activity() {
         val tv = TrendView(this)
         tv.design = design
         tv.points = if (useRoot) asocLog.map { Pair(it.first, design * it.second / 100.0) }
-        else hist.filter { it.gained >= 20 && it.mAh > 0 }.sortedBy { it.start }
-            .map { Pair(it.start, it.mAh / (it.gained / 100.0)) }
+        else hist.sortedBy { it.start }
+            .map { Pair(it.start, Capacity.of(it, design)) }.filter { !it.second.isNaN() }
         c.addView(tv, lp(MATCH, dp(170)))
         return c
     }
