@@ -39,7 +39,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 | | |
 |---|---|
-| **Version** | 3.17 |
+| **Version** | 3.17.1 |
 | **Package** | `com.afrousapl.chargelab` |
 | **Size** | ~2.2 MB |
 | **Made for** | Galaxy Note 20 Ultra – SM-N9860 (One UI 5.1, rooted) · Galaxy Tab A9 – SM-X110 (One UI 8 / Android 16, no root) |
@@ -49,7 +49,8 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 ---
 
-## 🆕 Latest version: 3.17
+## 🆕 Latest version: 3.17.1
+- **🎧 Only your AirPods:** other people's AirPods nearby are ignored – ChargeLog reads them only while yours are connected.
 - **🔋 Battery replaced?** Mark the date in Health, and health is measured only from charges with the new battery.
 - **📮 Report ID:** each anonymous report gets its own ID to quote when you describe the problem.
 - **♥ More reliable health:** measured capacity ignores time spent plugged in at 100 % and leaves out impossible results.

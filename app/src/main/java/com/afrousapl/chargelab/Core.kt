@@ -430,6 +430,11 @@ class Prefs(ctx: Context) {
     var apNotif: Boolean
         get() = b("apNotif", true)
         set(v) = setB("apNotif", v)
+    /** Read AirPods only while they're connected to this phone (ignores other people's nearby). */
+    var apOnlyConnected: Boolean
+        get() = b("apOnlyConnected", true)
+        set(v) = setB("apOnlyConnected", v)
+
     var apLowest: Boolean
         get() = b("apLowest", false)
         set(v) = setB("apLowest", v)

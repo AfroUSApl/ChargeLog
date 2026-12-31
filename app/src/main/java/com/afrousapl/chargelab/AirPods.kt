@@ -31,6 +31,16 @@ object AirPods {
     @Volatile var rssi = -999
     /** only these model ids are accepted (null = any) – set from your connected AirPods or your choice */
     @Volatile var allowed: Set<Int>? = null
+    /** Accept broadcasts only while your own AirPods / Beats are connected to this phone (or just after). */
+    @Volatile var onlyConnected = true
+    /** last time AirPods / Beats were connected to this phone */
+    @Volatile var ownConnectedAt = 0L
+    private const val GRACE_MS = 3 * 60_000L      // catch the case reading after putting the buds away
+
+    private fun ownConnected(): Boolean = Headsets.connectedNames.any {
+        it.contains("AirPods", true) || it.contains("Beats", true) || it.contains("Powerbeats", true)
+    }
+
     /** model id of the last ignored packet (someone else's headphones), for the detection test */
     @Volatile var lastIgnored = ""
 
@@ -109,13 +119,18 @@ object AirPods {
         fun b(i: Int) = d[i].toInt() and 0xFF
         val modelId = (b(3) shl 8) or b(4)
         val name = MODELS[modelId] ?: return false          // not a known headphone
+        if (ownConnected()) ownConnectedAt = now
+        if (onlyConnected && now - ownConnectedAt > GRACE_MS) {   // yours aren't connected: someone else's
+            lastIgnored = "$name (%d dBm, yours not connected)".format(signal)
+            return false
+        }
         val ok = allowed
         if (ok != null && modelId !in ok) {                 // someone else's pair nearby
             lastIgnored = "$name (%d dBm)".format(signal)
             return false
         }
         // ignore weaker signals (other people's AirPods) while we have a strong recent one
-        val recentStrong = now - lastSeen < 10_000 && rssi > signal + 8
+        val recentStrong = now - lastSeen < 30_000 && rssi > signal + 8
         if (recentStrong) return false
         if (signal < -75 && now - lastSeen < 60_000) return false
         val flip = (b(5) and 0x20) == 0

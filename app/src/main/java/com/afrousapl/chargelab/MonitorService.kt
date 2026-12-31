@@ -299,6 +299,7 @@ class MonitorService : Service() {
             }
         } else if (Headsets.devices.isNotEmpty()) Headsets.stop(this)
         AirPods.updateAllowed(prefs.apModel, Headsets.connectedNames)
+        AirPods.onlyConnected = prefs.apOnlyConnected
         AapClient.update(prefs.apOn && prefs.apDirect, Headsets.appleDevice())
         Monitor.airpodsState = airpods?.state ?: ""
         if (prefs.apOn) {

@@ -2544,6 +2544,11 @@ class MainActivity : Activity() {
             if (it) requestAirPodsPermission()
             updateLive()
         }
+        switchRow(apc, "Only my connected AirPods", "Reads AirPods only while yours are connected to this phone (and 3 minutes after, for the case) – ignores other people's AirPods nearby, e.g. at an airport. Off: also reads them while not connected, e.g. the case on the table.", prefs.apOnlyConnected) {
+            prefs.apOnlyConnected = it
+            AirPods.onlyConnected = it
+            updateLive()
+        }
         switchRow(apc, "Other Bluetooth headphones", "Soundcore, Galaxy Buds, Sony… – one combined %, as in the phone's Bluetooth settings", prefs.apOther) {
             prefs.apOther = it
             if (it) requestAirPodsPermission()

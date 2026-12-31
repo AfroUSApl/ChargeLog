@@ -1,3 +1,7 @@
+## 3.17.1 (code 75)
+- 🎧 Fixed: other people's AirPods nearby (e.g. at an airport) could show up as yours. New setting Headphones → "Only my connected AirPods" (on): AirPods are read only while yours are connected to this phone, and for 3 minutes after, so the case reading still arrives when you put them away
+- A stronger nearby pair is now preferred for 30 s instead of 10 s, so readings don't jump between pairs
+
 ## 3.17 (code 74)
 - 🔋 New "I replaced the battery" button in Health → Capacity trend: choose today or any date. From then on health, the capacity trend, the weekly report and Bedtime charging count only charges with the new battery – older charges stay in History. Change or remove the date any time
 
