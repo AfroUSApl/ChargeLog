@@ -221,6 +221,7 @@ class MonitorService : Service() {
 
     override fun onDestroy() {
         AppLog.i("Service", "stop")
+        Timeline.save(this)
         prefs.heartbeat = 0L
         try {
             unregisterReceiver(powerReceiver)
@@ -290,6 +291,7 @@ class MonitorService : Service() {
         } else {
             Drain.add(this, s, pm?.isInteractive ?: true)
         }
+        Timeline.add(this, s)
         hourly(s.t)
         airpods?.update(prefs.apOn && prefs.apApple)
         if (prefs.apOn) {

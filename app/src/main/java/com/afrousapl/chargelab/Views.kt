@@ -141,6 +141,10 @@ class ChartView(ctx: Context) : View(ctx) {
     private var ghostRaw: List<Pt>? = null
     private var ghostPts: List<Pt> = emptyList()
 
+    /** Fixed time window ending now (1h / 6h / …), 0 = fit the data. Labels then show clock times. */
+    var window = 0L
+        set(v) { field = v; zoomed = false; cursorT = -1 }
+
     /** X axis = battery % instead of time ("speed by %"). */
     var pctMode = false
         set(v) {
@@ -222,6 +226,10 @@ class ChartView(ctx: Context) : View(ctx) {
     }
 
     private fun fullRange(): Pair<Long, Long> {
+        if (window > 0 && !pctMode) {
+            val e = System.currentTimeMillis()
+            return Pair(e - window, e)
+        }
         if (pts.isEmpty()) return Pair(0L, 60_000L)
         val s = pts.first().t
         val e = max(pts.last().t, s + if (pctMode) 600_000L else 60_000L)
@@ -321,10 +329,16 @@ class ChartView(ctx: Context) : View(ctx) {
         }
         // x labels
         val spanMin = (vEnd - vStart) / 60_000.0
-        val stepMin = listOf(0.5, 1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0, 120.0, 240.0)
+        val stepMin = listOf(0.5, 1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0, 120.0, 180.0, 240.0, 360.0)
             .firstOrNull { spanMin / it <= 5.5 } ?: 480.0
         val stepMs = (stepMin * 60_000).toLong()
-        var tick = if (pctMode) ((vStart + stepMs - 1) / stepMs) * stepMs - fs else ((vStart - fs) / stepMs) * stepMs
+        val clock = window > 0 && !pctMode
+        val tz = java.util.TimeZone.getDefault().getOffset(vStart).toLong()
+        var tick = when {
+            pctMode -> ((vStart + stepMs - 1) / stepMs) * stepMs - fs
+            clock -> ((vStart + tz + stepMs - 1) / stepMs) * stepMs - tz - fs     // on whole clock times
+            else -> ((vStart - fs) / stepMs) * stepMs
+        }
         while (fs + tick <= vEnd) {
             val t = fs + tick
             if (t >= vStart) {
@@ -332,6 +346,7 @@ class ChartView(ctx: Context) : View(ctx) {
                 c.drawLine(x, top, x, bottom, gridP)
                 val mins = tick / 60_000.0
                 val lbl = if (pctMode) "${t / 60_000}%"
+                else if (clock) String.format("%02d:%02d", ((t + tz) / 3_600_000 % 24).toInt(), ((t + tz) / 60_000 % 60).toInt())
                 else if (mins >= 60) String.format("%dh%02d", (mins / 60).toInt(), (mins % 60).toInt())
                 else if (stepMin < 1) String.format("%.1fm", mins) else "${mins.toInt()}m"
                 c.drawText(lbl, x, height - 6 * d, txtX)
@@ -390,13 +405,18 @@ class ChartView(ctx: Context) : View(ctx) {
             var firstX = 0f
             var lastX = 0f
             var i = i0
+            var prevT = 0L
             while (i <= i1) {
                 val v = s.get(pts[i])
                 if (!v.isNaN()) {
                     val x = tx(pts[i].t)
                     val y = bottom - (v - r[0]) / (r[1] - r[0]) * ph
                     val yc = y.coerceIn(top, bottom)
-                    if (!started) {
+                    val gap = started && pts[i].t - prevT > 10 * 60_000L     // no readings (monitor stopped): break the line
+                    prevT = pts[i].t
+                    if (gap) {
+                        path.moveTo(x, yc); fillPath.lineTo(lastX, bottom); fillPath.lineTo(x, bottom); fillPath.lineTo(x, yc)
+                    } else if (!started) {
                         path.moveTo(x, yc); fillPath.moveTo(x, bottom); fillPath.lineTo(x, yc)
                         firstX = x; started = true
                     } else {

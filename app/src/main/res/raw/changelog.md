@@ -1,3 +1,8 @@
+## 3.18 (code 76)
+- 📈 Live graph: new time ranges – Now (this charge or since unplugging, as before), 1h, 6h, 12h and 24h. The hour views show charging and battery time together, with clock times on the axis (14:00, 15:00…)
+- ChargeLog keeps the last 24 hours of readings (one every 30 s); the first time, it fills in from your recent charges
+- Gaps where the monitor wasn't running are left empty instead of joined with a straight line
+
 ## 3.17.1 (code 75)
 - 🎧 Fixed: other people's AirPods nearby (e.g. at an airport) could show up as yours. New setting Headphones → "Only my connected AirPods" (on): AirPods are read only while yours are connected to this phone, and for 3 minutes after, so the case reading still arrives when you put them away
 - A stronger nearby pair is now preferred for 30 s instead of 10 s, so readings don't jump between pairs

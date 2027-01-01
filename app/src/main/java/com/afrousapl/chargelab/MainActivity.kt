@@ -53,6 +53,8 @@ class MainActivity : Activity() {
     private lateinit var chargerChip: TextView
     private lateinit var lastDrainTv: TextView
     private lateinit var modeChip: TextView
+    private var rangeRepaint: (() -> Unit)? = null
+    private var timelineSeeded = false
     private var overlayStatusTv: TextView? = null
     private lateinit var insightTv: TextView
     private var apCard: LinearLayout? = null
@@ -598,6 +600,8 @@ class MainActivity : Activity() {
             setOnClickListener {
                 prefs.chartPctMode = !prefs.chartPctMode
                 chart.pctMode = prefs.chartPctMode
+                if (prefs.chartPctMode) prefs.chartRange = 0      // "by %" is for one charge
+                rangeRepaint?.invoke()
                 text = if (prefs.chartPctMode) "by %" else "by time"
                 updateLive()
             }
@@ -610,6 +614,38 @@ class MainActivity : Activity() {
             setOnClickListener { chart.resetZoom() }
         })
         cc.addView(chips)
+        // time range: this charge (or since unplugging) / last 1–24 hours
+        val ranges = listOf(0 to "Now", 1 to "1h", 6 to "6h", 12 to "12h", 24 to "24h")
+        val rangeRow = hbox().apply { setPadding(0, dp(8), 0, 0) }
+        val rangeChips = ArrayList<Pair<Int, TextView>>()
+        fun paintRanges() {
+            for ((h, v) in rangeChips) {
+                val on = prefs.chartRange == h && !(h > 0 && prefs.chartPctMode)
+                v.background = roundBg(if (on) Pal.TEXT else Pal.CHIP, 14f, null)
+                v.setTextColor(if (on) Pal.BG else Pal.MUTED)
+            }
+        }
+        for ((h, label) in ranges) {
+            val v = text(label, 12f, Pal.MUTED, bold = true).apply {
+                setPadding(dp(12), dp(5), dp(12), dp(5))
+                gravity = Gravity.CENTER
+                setOnClickListener {
+                    prefs.chartRange = h
+                    if (h > 0 && prefs.chartPctMode) {       // hours are always by time
+                        prefs.chartPctMode = false
+                        chart.pctMode = false
+                        modeChip.text = "by time"
+                    }
+                    paintRanges()
+                    updateLive()
+                }
+            }
+            rangeChips.add(h to v)
+            rangeRow.addView(v, lp(0, WRAP, 1f).apply { rightMargin = if (h != 24) dp(6) else 0 })
+        }
+        rangeRepaint = { paintRanges() }
+        paintRanges()
+        cc.addView(rangeRow)
         cc.addView(chart, lp(MATCH, dp(if (wideL) 340 else 210)).apply { topMargin = dp(8) })
         cc.addView(text("Pinch to zoom · drag to pan · tap for values · double-tap to reset", 11f, Pal.DIM).apply {
             gravity = Gravity.CENTER
@@ -823,7 +859,19 @@ class MainActivity : Activity() {
         tCpu.text = valU(fmt(s.cpuTemp, 1), "°C", tempColor(s.cpuTemp, 60.0, 75.0))
 
         // chart
+        val hours = if (prefs.chartPctMode) 0 else prefs.chartRange
+        if (hours > 0 && !timelineSeeded && historyCache.isNotEmpty()) {
+            timelineSeeded = true
+            val extra = ArrayList<List<Pt>>()
+            ses?.let { extra.add(it.pts.toList()) }
+            extra.add(Drain.pts.toList())
+            historyCache.take(10).forEach { extra.add(it.pts) }
+            Timeline.seed(this, extra)
+        }
+        val win = if (hours > 0) hours * 3_600_000L else 0L
+        if (chart.window != win) chart.window = win     // changing it resets the zoom
         when {
+            hours > 0 -> chart.setData(Timeline.since(this, hours * 3_600_000L))
             ses != null -> chart.setData(ses.pts, if (prefs.chartPctMode) historyCache.firstOrNull()?.pts else null)
             s.plugged == 0 && Drain.pts.size >= 2 -> chart.setData(Drain.pts)
             else -> chart.setData(historyCache.firstOrNull()?.pts ?: emptyList())

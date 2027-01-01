@@ -431,6 +431,11 @@ class Prefs(ctx: Context) {
         get() = b("apNotif", true)
         set(v) = setB("apNotif", v)
     /** Read AirPods only while they're connected to this phone (ignores other people's nearby). */
+    /** Live graph time range: 0 = this charge / since unplugging, else hours (1, 6, 12, 24). */
+    var chartRange: Int
+        get() = i("chartRange", 0)
+        set(v) = setI("chartRange", v)
+
     var apOnlyConnected: Boolean
         get() = b("apOnlyConnected", true)
         set(v) = setB("apOnlyConnected", v)

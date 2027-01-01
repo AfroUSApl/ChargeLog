@@ -39,7 +39,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 | | |
 |---|---|
-| **Version** | 3.17.1 |
+| **Version** | 3.18 |
 | **Package** | `com.afrousapl.chargelab` |
 | **Size** | ~2.2 MB |
 | **Made for** | Galaxy Note 20 Ultra – SM-N9860 (One UI 5.1, rooted) · Galaxy Tab A9 – SM-X110 (One UI 8 / Android 16, no root) |
@@ -49,7 +49,8 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 
 ---
 
-## 🆕 Latest version: 3.17.1
+## 🆕 Latest version: 3.18
+- **📈 Graph time ranges:** Now, 1h, 6h, 12h and 24h on the Live graph, with clock times.
 - **🎧 Only your AirPods:** other people's AirPods nearby are ignored – ChargeLog reads them only while yours are connected.
 - **🔋 Battery replaced?** Mark the date in Health, and health is measured only from charges with the new battery.
 - **📮 Report ID:** each anonymous report gets its own ID to quote when you describe the problem.
@@ -74,7 +75,7 @@ On the phone, the status bar text (**"3.6W · 30°"**, or **"7.1W · 30° · 35m
 - **Charging phase** explained – CC or CV, and why charging slows above ~80 %
 - **Live tiles:** voltage, current, DC input, battery / charger / CPU temperature
 - **On battery:** discharge power, time left, and drain since unplugging (average, screen on, screen off)
-- **Graph** on a real time axis: W, A, V, °C and % – pinch, pan, tap for values
+- **Graph** on a real time axis: W, A, V, °C and % – this charge or the last 1 / 6 / 12 / 24 hours; pinch, pan, tap for values
 
 ### ☰ History & cost
 - **Every charge saved** automatically: mAh, Wh, peak and average watts, max temperature, electricity cost
